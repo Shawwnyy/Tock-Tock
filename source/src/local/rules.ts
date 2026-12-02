@@ -2,15 +2,14 @@
 // Toute modification de fond doit changer RULES_VERSION : la personne devra alors accepter à nouveau (versionnage).
 import { authServer } from './gotrue';
 
-export const RULES_VERSION = '2026-10-16.5';
+export const RULES_VERSION = '2026-12-02.1';
 
 export const RULES_CHANGES = [
-  'Nouvelle section 13 : discussion et partage de bilan avec un nom# (sans compte), réservée aux 15 ans et plus, avec ton accord à chaque demande de bilan.',
-  'Une vraie page d\'accueil, des exercices guidés (scan corporel, relaxation, étirements, écriture…) et un onglet Discussion ont été ajoutés.',
-  'Les règles sont maintenant rattachées à 5 principes simples, expliqués en tête de page.',
-  'Nouvelles sections : objectifs et petites victoires, exercices et assistant, compte et code de connexion (e-mail ou téléphone), tes droits (exporter, supprimer), assistant avec IA (version serveur).',
-  'Un écran de connexion ou d\'inscription par code reçu par e-mail ou SMS a été ajouté. Le code n\'est jamais affiché ni simulé par l\'application : il est envoyé et vérifié par un serveur.',
-  'Un rapport de période en PDF est disponible (Historique > Rapport PDF) : douleur et notes n\'y figurent que si tu les coches.',
+  'Comptes avec code reçu par e-mail : sans compte, tu gardes le bilan du jour, l\'historique (courbes et calendrier), l\'aide et l\'écoute, les règles, l\'export et la suppression de tes données. Un compte gratuit ouvre en plus les objectifs, le bien-être, l\'assistant, la bibliothèque, la discussion et « Mon espace ».',
+  'Nouvelle sauvegarde en ligne, facultative et désactivée par défaut : elle ne part qu\'après ton accord explicite. Elle n\'est pas chiffrée de bout en bout (section 7).',
+  'Tu peux arrêter la sauvegarde en ligne, la supprimer, ou supprimer ton compte depuis « Mon espace » (section 9). Tes bilans restent alors sur ton appareil.',
+  'La connexion par téléphone (SMS) est supprimée : seule la connexion par e-mail reste (section 8).',
+  'Le texte sur la durée du code a été rendu exact : la durée dépend du service de connexion, l\'écran n\'en annonce plus de précise.',
 ];
 
 export type PrincipleId = 'donnees' | 'invention' | 'main' | 'humain' | 'honnete';
@@ -22,7 +21,7 @@ export const PRINCIPLES: Principle[] = [
   { id: 'invention', title: 'Rien n\'est inventé', text: 'Chaque chiffre, moyenne ou chronique vient de ce que tu as réellement saisi. Sans donnée, on affiche un vide plutôt qu\'un faux chiffre, et aucun code de vérification n\'est simulé.' },
   { id: 'main', title: 'Tu gardes la main', text: 'Tout est facultatif, modifiable et réversible autant que possible : tu peux sauter une question, passer en bilan rapide, exporter ou tout effacer.' },
   { id: 'humain', title: 'L\'humain d\'abord', text: 'Tock Tock n\'est ni un soignant ni une urgence. Face à une détresse, des ressources humaines passent avant tout le reste, et les décisions importantes (modération) sont prises et expliquées par des personnes.' },
-  { id: 'honnete', title: 'Honnête sur ses limites', text: 'On te dit ce qui est testé ou non, ce qui n\'est pas protégé (un code PIN ne chiffre rien) et ce qu\'on ne promet pas (aucun délai de réponse garanti).' },
+  { id: 'honnete', title: 'Honnête sur ses limites', text: 'On te dit ce qui est testé ou non, ce qui n\'est pas protégé (un code PIN ne chiffre rien, et la sauvegarde en ligne n\'est pas chiffrée de bout en bout) et ce qu\'on ne promet pas (aucun délai de réponse garanti).' },
 ];
 
 export interface Rule { rule: string; why: string; p: PrincipleId }
@@ -98,33 +97,39 @@ export const RULE_SECTIONS: RuleSection[] = [
   },
   {
     id: 'confidentialite', title: '7. Confidentialité, sauvegardes et code PIN',
-    intro: online ? 'Tes bilans sont dans ton navigateur. Seule la connexion par code contacte un serveur.' : 'Cette version fonctionne sans serveur : tes données sont dans ton navigateur.',
+    intro: online ? 'Tes bilans sont dans ton navigateur. Ils ne partent sur un serveur que si tu actives toi-même la sauvegarde en ligne, réservée aux membres : sans cela, seule la connexion par code contacte un serveur.' : 'Cette version fonctionne sans serveur : tes données sont dans ton navigateur.',
     rules: [
       online
-        ? { p: 'donnees', rule: 'Tes bilans, notes, douleur et objectifs ne quittent jamais ton appareil. Seule la connexion par code contacte le serveur d\'authentification.', why: 'La page n\'est autorisée (politique de sécurité du navigateur) à parler qu\'à ce serveur-là, et uniquement pour t\'envoyer puis vérifier un code.' }
+        ? { p: 'donnees', rule: 'Tes bilans, notes, douleur et objectifs restent sur ton appareil tant que tu n\'actives pas la sauvegarde en ligne. Sans elle, seule la connexion par code contacte le serveur.', why: 'La page n\'est autorisée (politique de sécurité du navigateur) à parler qu\'à ce seul service. La sauvegarde est désactivée par défaut et ne part qu\'après ton accord explicite, case à cocher comprise.' }
         : { p: 'donnees', rule: 'Rien n\'est envoyé sur Internet : la page est bloquée en réseau par sa propre politique de sécurité.', why: 'Tes bilans n\'ont pas à quitter ton appareil. Tu peux le vérifier : la page fonctionne sans connexion.' },
-      { p: 'honnete', rule: 'Vider les données du navigateur efface tout. Fais des sauvegardes PDF régulières ; un rappel apparaît après 14 jours.', why: 'Il n\'existe pas de copie ailleurs. C\'est le prix de la confidentialité totale.' },
+      { p: 'honnete', rule: online ? 'Vider les données du navigateur efface tout ce qui n\'est pas sauvegardé en ligne. Fais quand même des sauvegardes PDF régulières ; un rappel apparaît après 14 jours.' : 'Vider les données du navigateur efface tout. Fais des sauvegardes PDF régulières ; un rappel apparaît après 14 jours.', why: online ? 'Le service en ligne peut être interrompu (panne, maintenance, pause après une longue inactivité) : une copie PDF chez toi reste la plus sûre.' : 'Il n\'existe pas de copie ailleurs. C\'est le prix de la confidentialité totale.' },
       { p: 'donnees', rule: 'Le PDF de sauvegarde contient TOUTES tes données (bilans, notes, douleur, objectifs). Garde-le comme un document privé.', why: 'Une sauvegarde incomplète ne servirait à rien le jour où tu en as besoin ; mais elle est aussi sensible que l\'original.' },
       { p: 'donnees', rule: 'Le rapport PDF de période n\'inclut ni la douleur ni tes notes, sauf si tu les coches une par une.', why: 'Ce document est fait pour être montré (à un soignant, par exemple) : tu décides à chaque fois de ce que tu partages.' },
+      ...(online ? [
+        { p: 'donnees' as const, rule: 'La sauvegarde en ligne envoie tes bilans, objectifs, chroniques, petites victoires, indicateurs et préférences d\'affichage. Elle n\'envoie jamais ton code PIN, ta clé de discussion, tes messages d\'aide ni tes brouillons.', why: 'On n\'envoie que ce qu\'il faut pour retrouver ton suivi sur un autre appareil, rien de ce qui protège ou prolonge ta session locale.' },
+        { p: 'honnete' as const, rule: 'La sauvegarde en ligne passe par une connexion chiffrée (HTTPS) et n\'est lisible que par ton compte, mais elle n\'est pas chiffrée de bout en bout : la personne qui gère le service peut techniquement la lire.', why: 'Mieux vaut le dire que promettre un secret absolu. Si cela te gêne, n\'active pas la sauvegarde en ligne : la sauvegarde PDF fonctionne sans aucun serveur.' },
+        { p: 'main' as const, rule: 'Tu peux arrêter la sauvegarde en ligne, supprimer ce qui est en ligne ou supprimer ton compte à tout moment, depuis Mon espace.', why: 'Le consentement ne vaut que s\'il peut être retiré. Tes bilans restent sur ton appareil dans tous les cas.' },
+        { p: 'honnete' as const, rule: 'Les suppressions ne sont pas transmises d\'un appareil à l\'autre : un élément supprimé sur un appareil peut revenir depuis un autre. Si deux appareils modifient en même temps, on fusionne en gardant le plus récent plutôt que de perdre un bilan.', why: 'Perdre un bilan est plus grave que d\'avoir à supprimer deux fois la même chose.' },
+      ] : []),
       { p: 'honnete', rule: 'Le code PIN masque l\'écran à l\'ouverture, il ne chiffre pas les données.', why: 'Il protège contre un regard de passage, pas contre quelqu\'un qui sait ouvrir les outils du navigateur. Mieux vaut ne pas laisser d\'autres personnes utiliser ta session.' },
       { p: 'donnees', rule: 'Les tickets d\'aide sont enregistrés sur ton appareil et ne contiennent que ce que tu écris, plus (si tu coches la case) des informations techniques sans aucun contenu de bilan.', why: 'Demander de l\'aide ne doit jamais t\'obliger à exposer tes données personnelles.' },
     ],
   },
   {
-    id: 'compte', title: '8. Compte, e-mail, téléphone et code de connexion',
-    intro: 'Pas de mot de passe à retenir : tu prouves que l\'adresse ou le numéro est à toi grâce à un code envoyé.',
+    id: 'compte', title: '8. Compte, e-mail et code de connexion', scope: online ? undefined : 'Version reliée à un service de connexion uniquement',
+    intro: 'Pas de mot de passe à retenir : tu prouves que l\'adresse est à toi grâce à un code envoyé par e-mail.',
     rules: [
-      { p: 'main', rule: 'Dans la version fichier, un compte n\'est jamais obligatoire : tu peux « continuer sans compte ».', why: 'Ton suivi ne doit pas dépendre d\'un service en ligne. Le compte n\'ajoute ici qu\'une preuve que l\'identifiant est bien à toi.' },
-      { p: 'honnete', rule: 'Le format de l\'adresse ou du numéro est vérifié avant tout envoi, et l\'écran te dit précisément ce qui ne va pas.', why: 'Une faute de frappe enverrait un code à un inconnu ; et chaque SMS a un coût. Attention : un format valide ne prouve pas que l\'adresse ou le numéro existe, seul le code le prouve.' },
-      { p: 'honnete', rule: 'Un numéro doit être un mobile : 06 ou 07 en France, ou une forme internationale commençant par « + » et l\'indicatif du pays.', why: 'Une ligne fixe ou une box ne reçoit pas de SMS. Sans « + », le numéro est lu comme un numéro français.' },
+      { p: 'main', rule: 'Un compte n\'est jamais obligatoire pour le suivi de base : le bilan du jour, l\'historique (courbes et calendrier), l\'aide et l\'écoute, les règles, l\'export et la suppression de tes données restent ouverts à tous.', why: 'Ton suivi, ton accès à de l\'aide et tes droits sur tes données ne doivent pas dépendre d\'un service en ligne.' },
+      { p: 'honnete', rule: 'Un compte gratuit ouvre en plus les objectifs, les exercices de bien-être, l\'assistant, la bibliothèque, la discussion, le détail de l\'historique (observations, chroniques, rapport PDF), tes propres indicateurs et « Mon espace » (tableau de bord, profil, rappels, sauvegarde en ligne).', why: 'Ces outils s\'appuient sur un compte. Il est gratuit, sans mot de passe et sans publicité ; la liste est dite ici pour que rien ne soit une surprise.' },
+      { p: 'honnete', rule: 'Le format de l\'adresse est vérifié avant tout envoi, et l\'écran te dit précisément ce qui ne va pas.', why: 'Une faute de frappe enverrait un code à un inconnu. Attention : un format valide ne prouve pas que l\'adresse existe, seul le code le prouve.' },
       { p: 'invention', rule: 'Le code est envoyé et vérifié par le serveur d\'authentification. L\'application ne le génère jamais, ne l\'affiche jamais et ne le simule jamais.', why: 'Si l\'application connaissait le code, n\'importe qui pourrait entrer à ta place. Un faux code donnerait une fausse impression de sécurité.' },
-      { p: 'honnete', rule: 'Le code comporte 6 chiffres, expire au bout de 10 minutes et ne s\'utilise qu\'une fois ; utilise toujours le dernier code reçu.', why: 'Limiter la durée limite le risque si quelqu\'un voit ton écran ou ton téléphone.' },
-      { p: 'humain', rule: 'Au plus un envoi par minute, et un nombre d\'essais limité (5 par code dans l\'écran, plus une limite côté serveur).', why: 'Un code à 6 chiffres a un million de possibilités : sans limite, on pourrait le deviner au hasard, ou te faire payer des SMS à répétition.' },
-      { p: 'humain', rule: 'Personne de Tock Tock ne te demandera jamais ton code, ni par e-mail, ni par SMS, ni par téléphone.', why: 'C\'est l\'arnaque la plus courante : quelqu\'un te demande « le code que tu viens de recevoir » pour entrer dans ton compte.' },
-      { p: 'donnees', rule: 'Ton e-mail et ton numéro ne sont jamais visibles des autres membres et ne servent qu\'à te connecter (et à t\'envoyer ta chronique par e-mail si tu l\'actives).', why: 'Un identifiant de connexion n\'a pas à devenir une coordonnée publique.' },
-      { p: 'donnees', rule: 'Un SMS ne contient que le code : jamais une donnée de bien-être.', why: 'Un SMS s\'affiche sur l\'écran verrouillé et peut être lu par n\'importe qui autour de toi.' },
-      { p: 'donnees', rule: 'L\'écran de connexion ne dit jamais si une adresse ou un numéro possède déjà un compte.', why: 'Sinon n\'importe qui pourrait vérifier si une personne précise utilise Tock Tock.' },
-      { p: 'donnees', rule: 'Dans la version fichier, un compte confirmé ne conserve que la forme masquée de ton identifiant (par exemple p•••••@exemple.fr), jamais l\'adresse complète ni de jeton de connexion.', why: 'Ce qu\'on ne garde pas ne peut ni fuiter ni être copié depuis ta sauvegarde.' },
+      { p: 'honnete', rule: 'Le code ne sert qu\'une fois et expire ; utilise toujours le dernier code reçu. Sa durée exacte dépend du service de connexion, l\'écran n\'en annonce donc pas de précise.', why: 'Limiter la durée limite le risque si quelqu\'un voit ton écran ou ta boîte de réception. On préfère ne pas afficher un chiffre que le service ne garantit pas.' },
+      { p: 'humain', rule: 'Au plus un envoi par minute, et un nombre d\'essais limité (5 par code dans l\'écran, plus les limites du service).', why: 'Un code à 6 chiffres a un million de possibilités : sans limite, on pourrait le deviner au hasard, ou t\'inonder de messages.' },
+      { p: 'humain', rule: 'Personne de Tock Tock ne te demandera jamais ton code, ni par e-mail, ni par message, ni par téléphone.', why: 'C\'est l\'arnaque la plus courante : quelqu\'un te demande « le code que tu viens de recevoir » pour entrer dans ton compte.' },
+      { p: 'donnees', rule: 'Ton adresse n\'est jamais visible des autres membres et ne sert qu\'à te connecter.', why: 'Un identifiant de connexion n\'a pas à devenir une coordonnée publique.' },
+      { p: 'donnees', rule: 'L\'écran de connexion ne dit jamais si une adresse possède déjà un compte.', why: 'Sinon n\'importe qui pourrait vérifier si une personne précise utilise Tock Tock.' },
+      { p: 'honnete', rule: 'L\'application ne garde de ton identifiant que sa forme masquée (par exemple p•••••@exemple.fr). La session de connexion, fournie par le serveur, reste dans ce navigateur jusqu\'à ta déconnexion, et ses jetons peuvent contenir ton adresse.', why: 'Se déconnecter efface la session de l\'appareil et la révoque côté serveur. Sur un appareil partagé, déconnecte-toi toujours.' },
+      { p: 'main', rule: 'Si ta session prend fin (renouvellement refusé, session révoquée), l\'application te le dit et repasse en mode sans compte. Tes bilans restent sur l\'appareil.', why: 'Perdre l\'accès à un compte ne doit jamais faire perdre ton suivi.' },
     ],
   },
   {
@@ -135,7 +140,8 @@ export const RULE_SECTIONS: RuleSection[] = [
       { p: 'main', rule: 'Tu peux modifier tes réponses et supprimer tes objectifs, chroniques et petites victoires.', why: 'Se tromper ou changer d\'avis est normal : l\'outil doit suivre.' },
       { p: 'main', rule: '« Tout supprimer » (Réglages) efface définitivement les données de cet appareil, après confirmation en tapant SUPPRIMER.', why: 'C\'est irréversible : la confirmation évite l\'erreur de clic. Fais d\'abord une sauvegarde si tu hésites.' },
       { p: 'donnees', rule: 'Les PDF déjà téléchargés restent chez toi et sous ta responsabilité tant que tu les gardes.', why: 'Tock Tock ne peut pas les effacer à ta place : range-les, ou supprime-les si tu n\'en as plus besoin.' },
-      { p: 'main', rule: 'Avec la version serveur, tu peux supprimer ton compte et tes données depuis les Réglages.', why: 'Quitter le service doit être aussi simple que s\'y inscrire.' },
+      { p: 'main', rule: online ? 'Depuis Mon espace, tu peux supprimer ta sauvegarde en ligne, ou ton compte et tout ce qui est en ligne, définitivement. Tes bilans restent sur ton appareil.' : 'Avec la version serveur, tu peux supprimer ton compte et tes données depuis les Réglages.', why: 'Quitter le service doit être aussi simple que s\'y inscrire.' },
+      ...(online ? [{ p: 'main' as const, rule: 'L\'export et la suppression de tes données sur l\'appareil restent accessibles sans compte.', why: 'Un droit sur tes données ne doit pas être réservé aux membres.' }] : []),
     ],
   },
   {
@@ -174,11 +180,11 @@ export const RULE_SECTIONS: RuleSection[] = [
   },
   {
     id: 'discussion', title: '13. Discussion et partage de bilan (nom#)', scope: 'Version discussion (avec le petit serveur)',
-    intro: 'Discuter avec des personnes que tu connais, sans compte : ton nom# (par exemple Léo#18428) sert d\'adresse.',
+    intro: online ? 'Réservée aux membres connectés. Tu discutes avec des personnes que tu connais : ton nom# (par exemple Léo#18428) sert d\'adresse, et n\'est pas lié à ton e-mail.' : 'Discuter avec des personnes que tu connais, sans compte : ton nom# (par exemple Léo#18428) sert d\'adresse.',
     rules: [
       { p: 'humain', rule: 'La discussion est réservée aux 15 ans et plus : tu l\'affirmes en l\'activant.', why: 'Protection des plus jeunes. Limite connue : l\'âge est déclaratif, il n\'est pas vérifié.' },
       { p: 'donnees', rule: 'Il n\'y a ni annuaire ni salon public : on ne peut écrire qu\'à quelqu\'un dont on connaît le nom#.', why: 'Ainsi personne ne peut être contacté en masse par des inconnus. Le nom ET le numéro doivent correspondre.' },
-      { p: 'donnees', rule: 'Ton nom# est un pseudonyme : le numéro est tiré au hasard et ne contient ni ton e-mail ni ton téléphone. Sans compte, c\'est une clé secrète gardée sur ton appareil qui prouve que le numéro est le tien.', why: 'Personne ne peut écrire ou lire à ta place. Si tu vides les données du navigateur, la clé disparaît : tu auras alors un nouveau numéro.' },
+      { p: 'donnees', rule: 'Ton nom# est un pseudonyme : le numéro est tiré au hasard et ne contient ni ton e-mail ni ton téléphone. C\'est une clé secrète gardée sur ton appareil, qui n\'est pas liée à ton compte et n\'est pas envoyée avec ta sauvegarde en ligne, et qui prouve que le numéro est le tien.', why: 'Personne ne peut écrire ou lire à ta place. Si tu vides les données du navigateur, la clé disparaît : tu auras alors un nouveau numéro.' },
       { p: 'donnees', rule: 'Personne ne voit ton bilan sans ton accord à chaque demande. Seules les moyennes du jour sont partagées ; la douleur et ta note ne partent que si tu les coches.', why: 'Ton bilan est ce que tu as de plus privé. Tu choisis, à chaque fois, ce que l\'autre peut voir. Un jour sans bilan s\'affiche « pas encore de bilan », jamais comme un zéro.' },
       { p: 'main', rule: '« Toujours autoriser » ne donne que les moyennes du jour et se retire d\'un clic.', why: 'Un accord pratique ne doit jamais devenir un accord oublié.' },
       { p: 'main', rule: 'Tu peux bloquer quelqu\'un à tout moment ; la personne bloquée n\'en est pas informée.', why: 'Se protéger ne doit pas déclencher de représailles.' },

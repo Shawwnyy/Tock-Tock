@@ -6,7 +6,9 @@ import { Alert, Button, Card, Field } from '../components/ui';
 import { LineChart, seriesToPoints } from '../components/Chart';
 import { MdLite } from '../components/MdLite';
 import { BODY_ZONES, TAGS } from './data';
+import { MemberOnly } from './member';
 import { buildReportPdf } from './report';
+import { useMember } from './session';
 import { LocalCheckin, activeIndicators, getState, checkinsSorted, computeInsights, downloadBlob, makeChronicle, snapshotOf, streaks, today, update, useStore, type Indicator, type Store } from './store';
 
 // ---------------------------------------------------------------------------
@@ -200,18 +202,20 @@ export function History() {
   const s = useStore();
   const [tab, setTab] = useState<Tab>('courbes');
   const [sel, setSel] = useState<string | null>(null);
+  const member = useMember();
   const tabs: [Tab, string][] = [['courbes', 'Courbes'], ['calendrier', 'Calendrier'], ['observations', 'Observations'], ['chroniques', 'Chroniques'], ['recherche', 'Recherche'], ['rapport', 'Rapport PDF']];
+  const memberTab = (k: Tab) => k !== 'courbes' && k !== 'calendrier';
   if (!Object.keys(s.checkins).length) return <div className="stack"><h1>Historique</h1><Alert>Aucun bilan pour l'instant. Fais ton premier bilan dans « Aujourd'hui » : les courbes apparaîtront ici.</Alert></div>;
   return (
     <div className="stack">
       <h1>Historique</h1>
-      <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}{!member && memberTab(k) ? <><span aria-hidden="true"> 🔒</span><span className="sr-only"> (réservé aux membres)</span></> : null}</button>)}</div>
       {tab === 'courbes' && <Curves s={s} />}
       {tab === 'calendrier' && <Calendar s={s} sel={sel} setSel={setSel} />}
-      {tab === 'observations' && <Observations s={s} />}
-      {tab === 'chroniques' && <Chronicles s={s} focus={sel} />}
-      {tab === 'recherche' && <Search s={s} />}
-      {tab === 'rapport' && <Report s={s} />}
+      {tab === 'observations' && <MemberOnly what="Les observations (tendances, jours de la semaine, étiquettes, sommeil et moral) sont réservées aux membres."><Observations s={s} /></MemberOnly>}
+      {tab === 'chroniques' && <MemberOnly what="Les chroniques (le récit de tes journées) sont réservées aux membres."><Chronicles s={s} focus={sel} /></MemberOnly>}
+      {tab === 'recherche' && <MemberOnly what="La recherche dans tes bilans est réservée aux membres."><Search s={s} /></MemberOnly>}
+      {tab === 'rapport' && <MemberOnly what="Le rapport de période en PDF est réservé aux membres. Ta sauvegarde PDF complète reste ouverte à tous (Réglages)."><Report s={s} /></MemberOnly>}
     </div>
   );
 }

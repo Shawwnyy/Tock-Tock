@@ -1,3 +1,4 @@
+import { MemberOnly } from './member';
 import { useEffect, useRef, useState } from 'react';
 import { formatScore, periodGeneralAverage, buildDailySeries, addDays } from '../../supabase/functions/_shared/stats.ts';
 import { HELP_RESOURCES, crisisMessage, detectCrisis, resourcesFor, type HelpResource } from '../../supabase/functions/_shared/crisis.ts';
@@ -311,6 +312,7 @@ export function SettingsPage() {
         <Field label="Thème" id="th"><select id="th" value={s.settings.theme} onChange={(e) => set({ theme: e.target.value as Store['settings']['theme'] })}><option value="auto">Automatique</option><option value="light">Clair</option><option value="dark">Sombre</option></select></Field>
         <Field label="Pays (ressources d'aide)" id="ct"><select id="ct" value={s.settings.country} onChange={(e) => set({ country: e.target.value })}>{Object.keys(HELP_RESOURCES).map((c) => <option key={c}>{c}</option>)}</select></Field>
       </Card>
+      <MemberOnly what="Les réglages des chroniques (génération automatique, contenu inclus) sont réservés aux membres.">
       <Card title="Chroniques">
         <Toggle id="ca" label="Générer automatiquement les chroniques des jours passés" hint="À l'ouverture de l'application, pour les bilans des 14 derniers jours qui n'en ont pas." checked={s.settings.chronicle_auto} onChange={(v) => set({ chronicle_auto: v })} />
         <Toggle id="cn" label="Inclure mes notes" checked={s.settings.includeNotes} onChange={(v) => set({ includeNotes: v })} />
@@ -319,6 +321,8 @@ export function SettingsPage() {
         <Toggle id="cp" label="Inclure la douleur dans la chronique" hint="Désactivé par défaut." checked={s.settings.includePain} onChange={(v) => set({ includePain: v })} />
         <Toggle id="cd" label="Inclure les éléments sensibles dans le PDF" hint="Douleur et notes personnelles : désactivé par défaut." checked={s.settings.pdfSensitive} onChange={(v) => set({ pdfSensitive: v })} />
       </Card>
+      </MemberOnly>
+      <MemberOnly what="La personnalisation de tes indicateurs (activer, désactiver, en ajouter) est réservée aux membres.">
       <Card title="Mes indicateurs">
         {cats.map((c) => (
           <div key={c.id}>
@@ -345,6 +349,7 @@ export function SettingsPage() {
         {(nType === 'scale10' || nType === 'scale5' || nType === 'choice') && <label className="check"><input type="checkbox" checked={nAvg} onChange={(e) => setNAvg(e.target.checked)} />Compter dans la moyenne</label>}
         <div className="row"><Button onClick={addIndicator}>Ajouter</Button><Button variant="ghost" onClick={() => { update((n) => restoreDefaults(n)); setMsg({ kind: 'success', text: 'Indicateurs par défaut rétablis (rien n\'est écrasé).' }); }}>Rétablir les indicateurs par défaut</Button></div>
       </Card>
+      </MemberOnly>
       <Card title="Code PIN (optionnel)">
         <p className="muted">Masque l'application à l'ouverture, pour un regard de passage. Ce n'est <strong>pas</strong> un chiffrement : quelqu'un qui peut ouvrir les outils du navigateur peut lire les données.</p>
         {s.settings.pinHash ? <Button variant="danger" onClick={() => { set({ pinHash: null, pinSalt: null }); setMsg({ kind: 'success', text: 'Code retiré.' }); }}>Retirer le code</Button> : (
@@ -352,7 +357,7 @@ export function SettingsPage() {
         )}
       </Card>
       <Card title="Sauvegarde et export">
-        <p className="muted">Tes données vivent uniquement dans ce navigateur : si tu vides ses données, tout disparaît. La <strong>sauvegarde PDF</strong> est lisible dans n'importe quel lecteur et contient aussi tes données exactes pour la restauration.</p>
+        <p className="muted">{authServer ? 'Tes données vivent dans ce navigateur : si tu vides ses données, elles disparaissent, sauf si tu as activé la sauvegarde en ligne (réservée aux membres, depuis « Mon espace »).' : 'Tes données vivent uniquement dans ce navigateur : si tu vides ses données, tout disparaît.'} La <strong>sauvegarde PDF</strong> est lisible dans n'importe quel lecteur et contient aussi tes données exactes pour la restauration.</p>
         <p className="muted">Dernière sauvegarde : {s.settings.lastBackupAt ? new Date(s.settings.lastBackupAt).toLocaleString('fr-FR') : 'jamais'}. Le PDF contient TOUTES tes données (douleur et notes comprises) : garde-le comme un document privé. Le code PIN n'y figure pas.</p>
         <div className="row">
           <Button onClick={() => { void downloadBackupPdf().then(() => setMsg({ kind: 'success', text: 'Sauvegarde PDF téléchargée. Range-la dans un endroit sûr.' })); }}>Télécharger une sauvegarde (PDF)</Button>
@@ -363,7 +368,7 @@ export function SettingsPage() {
       </Card>
       <Card title="Compte">
         <p className="muted">{s.settings.account ? `Identifiant confirmé : ${s.settings.account.masked}.` : 'Aucun compte : tes données restent sur cet appareil.'}</p>
-        <a className="btn btn-ghost" href="#/compte">{s.settings.account ? 'Voir mon compte' : 'Se connecter ou créer un compte'}</a>
+        <a className="btn btn-ghost" href={s.settings.account ? '#/espace' : '#/compte'}>{s.settings.account ? 'Ouvrir Mon espace' : 'Se connecter ou créer un compte'}</a>
       </Card>
       <Card title="Règles d'utilisation">
         <p className="muted">Règles acceptées : version {s.settings.rules_accepted_version ?? '—'} (version actuelle {RULES_VERSION}).</p>
@@ -372,7 +377,7 @@ export function SettingsPage() {
       <div className="danger-zone">
         <h3>Zone sensible</h3>
         <p>Efface définitivement toutes les données de Tock Tock sur cet appareil.</p>
-        <Button variant="danger" onClick={() => { if (prompt('Pour confirmer, tape SUPPRIMER') === 'SUPPRIMER') { try { localStorage.removeItem('tocktock.v1'); } catch { /* ignore */ } window.location.reload(); } }}>Tout supprimer</Button>
+        <Button variant="danger" onClick={() => { if (prompt('Pour confirmer, tape SUPPRIMER') === 'SUPPRIMER') { try { localStorage.removeItem('tocktock.v1'); localStorage.removeItem('tocktock.session.v1'); localStorage.removeItem('tocktock.cloud.v1'); } catch { /* ignore */ } window.location.reload(); } }}>Tout supprimer</Button>
       </div>
     </div>
   );
@@ -388,10 +393,11 @@ export function About() {
           <li>Historique : courbes avec trous, calendrier, observations prudentes, chroniques de minuit sans IA, export PDF.</li>
           <li>Objectifs et étapes, respiration guidée, ancrage, petites victoires, assistant guidé, bibliothèque, aide et écoute.</li>
           <li>Sauvegarde / restauration JSON, export CSV, code PIN, thème clair/sombre.</li>
+          {authServer && <li>Pour les membres (compte gratuit, code reçu par e-mail) : tableau de bord, profil et préférences, rappels d'agenda, et sauvegarde en ligne facultative entre appareils.</li>}
         </ul>
       </Card>
       <Card title="Ce qui est volontairement absent ici">
-        <p>Les fonctions qui exigent un serveur — comptes avec code par e-mail, communauté et modération, partage de fichiers, envoi d'e-mails, chronique par IA — se trouvent dans le dossier <code>source</code> (version Supabase). {authServer ? 'Cette page ne contacte un serveur que pour la connexion par code (identifiant et code) : tes bilans ne quittent jamais ton appareil.' : 'Cette page, elle, ne se connecte à rien : aucune donnée ne quitte ton appareil.'}</p>
+        <p>Les fonctions qui exigent un serveur complet — communauté et modération, partage de fichiers, envoi d'e-mails de chronique, chronique par IA — se trouvent dans le dossier <code>source</code> (version Supabase). {authServer ? 'Cette page ne contacte le service que pour la connexion par code et, si tu l\'actives toi-même, pour la sauvegarde en ligne : sans cela, tes bilans ne quittent pas ton appareil.' : 'Cette page, elle, ne se connecte à rien : aucune donnée ne quitte ton appareil.'}</p>
       </Card>
       <Card title="Important"><p>Tock Tock est un outil de suivi personnel, pas un dispositif médical. Il ne pose aucun diagnostic et ne remplace pas un professionnel de santé.</p></Card>
     </div>

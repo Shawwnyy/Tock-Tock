@@ -57,3 +57,5 @@ mark { background: color-mix(in srgb, var(--brand) 30%, transparent); color: inh
 .bubble small { display: block; opacity: .7; font-size: .72rem; margin-top: .1rem; }
 .dot { font-size: .85rem; } .dot::before { content: '● '; } .dot-online { color: var(--ok); } .dot-offline, .dot-error { color: var(--danger); } .dot-idle { color: var(--muted); }
 .ex-list .item { display: flex; justify-content: space-between; gap: .75rem; align-items: center; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

@@ -10,14 +10,19 @@ import { ChatPage, ChatPoller } from './chatView';
 import { Home } from './home';
 import { unreadTotal } from './chat';
 import { authServer } from './gotrue';
-import { dismissAuthReturn, getAuthReturn, subscribeAuthReturn } from './authLink';
+import { dismissNotice, getNotice, subscribeNotice } from './notice';
+import { Espace, ReminderRunner } from './espace';
+import { MemberGate } from './member';
+import { gatingOn, signOut, useMember, useSession } from './session';
 import { formatClock, formatClockDate, msToNextSecond } from './clock';
 import { RULES_VERSION } from './rules';
 import { RulesGate, RulesPage, RulesView } from './rulesView';
 import { Support } from './support';
 import { ensureChronicles, hashPin, storageWorks, update, useStore } from './store';
 
-const NAV: [string, string][] = [['/accueil', 'Accueil'], ['/aujourdhui', 'Bilan du jour'], ['/historique', 'Historique'], ['/objectifs', 'Objectifs'], ['/bien-etre', 'Bien-être'], ['/assistant', 'Assistant'], ['/bibliotheque', 'Bibliothèque'], ['/discussion', 'Discussion'], ['/aide', 'Aide'], ['/reglages', 'Réglages']];
+const NAV: [string, string][] = [['/accueil', 'Accueil'], ['/aujourdhui', 'Bilan du jour'], ['/historique', 'Historique'], ['/objectifs', 'Objectifs'], ['/bien-etre', 'Bien-être'], ['/assistant', 'Assistant'], ['/bibliotheque', 'Bibliothèque'], ['/discussion', 'Discussion'], ['/espace', 'Mon espace'], ['/aide', 'Aide'], ['/reglages', 'Réglages']];
+/** Pages réservées aux membres connectés (le reste reste ouvert à tous). */
+const MEMBER_PATHS = ['/espace', '/objectifs', '/bien-etre', '/assistant', '/bibliotheque', '/discussion'];
 
 const askPersist = () => { try { void navigator.storage?.persist?.(); } catch { /* facultatif */ } };
 
@@ -28,7 +33,7 @@ function Onboarding() {
   return (
     <main className="narrow stack" id="main">
       <h1>Bienvenue sur Tock Tock</h1>
-      <p className="lead">Un petit bilan par jour, pour mieux te comprendre. Tout reste sur cet appareil{authServer ? ' : seule la connexion par code contacte un serveur, jamais tes bilans.' : ' : cette page ne se connecte à rien.'}</p>
+      <p className="lead">Un petit bilan par jour, pour mieux te comprendre. Tout reste sur cet appareil{authServer ? ', sauf si tu actives toi-même la sauvegarde en ligne (réservée aux membres) : sans cela, seule la connexion par code contacte un serveur.' : ' : cette page ne se connecte à rien.'}</p>
       <Card title="Avant de commencer">
         <Field label="Prénom ou pseudonyme (facultatif)" id="n"><input id="n" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label="Ton pays (pour les ressources d'aide)" id="c"><select id="c" value={s.settings.country} onChange={(e) => update((n) => { n.settings.country = e.target.value; })}>{Object.keys(HELP_RESOURCES).map((c) => <option key={c}>{c}</option>)}</select></Field>
@@ -75,7 +80,7 @@ function BackupBanner() {
   const n = Object.keys(s.checkins).length;
   const last = s.settings.lastBackupAt ? Date.parse(s.settings.lastBackupAt) : 0;
   const stale = !last || Date.now() - last > 14 * 86400000;
-  if (hidden || n < 3 || !stale) return null;
+  if (hidden || n < 3 || !stale || s.settings.cloud_sync) return null; // sauvegarde en ligne active : « tes données ne sont que dans ce navigateur » serait faux
   return (
     <Alert kind="warn">
       <strong>Pense à sauvegarder.</strong> {last ? 'Ta dernière sauvegarde date de plus de 14 jours.' : 'Tu n\'as encore fait aucune sauvegarde.'} Tes données ne sont que dans ce navigateur.{' '}
@@ -106,7 +111,8 @@ function Clock({ tz }: { tz: string }) {
 /** En haut à droite : prénom, numéro aléatoire local, heure, et accès à la connexion / l'inscription. */
 function HeaderStatus() {
   const s = useStore();
-  const a = s.settings.account;
+  const sess = useSession();
+  const a = sess ? s.settings.account : null;
   return (
     <div className="status">
       {s.settings.name && <span className="muted">Bonjour {s.settings.name}</span>}
@@ -114,8 +120,8 @@ function HeaderStatus() {
       <Clock tz={s.settings.timezone} />
       {a ? (
         <>
-          <Link to="/compte" className="hpill">Compte {a.masked}</Link>
-          <button type="button" className="hpill" title="Retire l'identifiant confirmé de cet appareil. Tes bilans ne sont pas effacés." onClick={() => update((n) => { n.settings.account = null; })}>Se déconnecter</button>
+          <Link to="/espace/profil" className="hpill" title="Mon compte et mes préférences">Compte {a.masked}</Link>
+          <button type="button" className="hpill" title="Ferme ta session sur cet appareil. Tes bilans ne sont pas effacés." onClick={() => { void signOut(); }}>Se déconnecter</button>
         </>
       ) : (
         <>
@@ -131,15 +137,18 @@ function Shell() {
   const s = useStore();
   const path = usePath();
   const unread = unreadTotal(s);
+  const member = useMember();
   useEffect(() => { ensureChronicles(); }, [s.settings.onboarded]);
+  useEffect(() => { document.documentElement.style.fontSize = s.settings.fontScale === 'xlarge' ? '125%' : s.settings.fontScale === 'large' ? '112.5%' : ''; }, [s.settings.fontScale]);
   useEffect(() => { window.scrollTo?.(0, 0); }, [path]);
   useEffect(() => {
     const r = document.documentElement;
     if (s.settings.theme === 'auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', s.settings.theme);
   }, [s.settings.theme]);
-  const page = path.startsWith('/historique') ? <History /> : path.startsWith('/objectifs') ? <Goals /> : path.startsWith('/bien-etre') ? <Wellbeing />
-    : path.startsWith('/assistant') ? <Assistant /> : path.startsWith('/bibliotheque') ? <Library /> : path.startsWith('/aide') ? <Support />
-      : path.startsWith('/discussion') ? <ChatPage /> : path.startsWith('/reglages') ? <SettingsPage /> : path.startsWith('/compte') ? <AccountPage /> : path.startsWith('/regles') ? <RulesPage /> : path.startsWith('/apropos') ? <About /> : path.startsWith('/aujourdhui') ? <Today /> : <Home />;
+  const gate = (title: string, what: string, el: JSX.Element) => <MemberGate title={title} what={what}>{el}</MemberGate>;
+  const page = path.startsWith('/historique') ? <History /> : path.startsWith('/objectifs') ? gate('Objectifs', 'Les objectifs avec leurs petites étapes, tes séries et tes petites victoires sont réservés aux membres.', <Goals />) : path.startsWith('/bien-etre') ? gate('Bien-être', 'Les exercices guidés (respiration, ancrage, relaxation, écriture…) sont réservés aux membres. Si tu vas mal en ce moment, l\'onglet « Aide » reste ouvert à tous.', <Wellbeing />)
+    : path.startsWith('/assistant') ? gate('Assistant', 'L\'assistant, qui t\'aide à relire ta semaine, est réservé aux membres.', <Assistant />) : path.startsWith('/bibliotheque') ? gate('Bibliothèque', 'La bibliothèque de ressources est réservée aux membres.', <Library />) : path.startsWith('/aide') ? <Support />
+      : path.startsWith('/discussion') ? gate('Discussion', 'La discussion et le partage de bilan sont réservés aux membres.', <ChatPage />) : path.startsWith('/espace') ? <Espace /> : path.startsWith('/reglages') ? <SettingsPage /> : path.startsWith('/compte') ? <AccountPage /> : path.startsWith('/regles') ? <RulesPage /> : path.startsWith('/apropos') ? <About /> : path.startsWith('/aujourdhui') ? <Today /> : <Home />;
   return (
     <>
       <a className="skip" href="#main">Aller au contenu</a>
@@ -148,24 +157,25 @@ function Shell() {
           <Link to="/aujourdhui" className="brand">Tock Tock</Link>
           <HeaderStatus />
         </div>
-        <nav aria-label="Navigation principale">{NAV.map(([to, label]) => <Link key={to} to={to} className={path.startsWith(to) || (to === '/accueil' && path === '/') ? 'on' : ''} aria-current={path.startsWith(to) ? 'page' : undefined}>{label}{to === '/discussion' && unread > 0 ? <span className="badge" aria-label={`${unread} message${unread > 1 ? 's' : ''} non lu${unread > 1 ? 's' : ''}`}>{unread}</span> : null}</Link>)}</nav>
+        <nav aria-label="Navigation principale">{NAV.map(([to, label]) => <Link key={to} to={to} className={path.startsWith(to) || (to === '/accueil' && path === '/') ? 'on' : ''} aria-current={path.startsWith(to) ? 'page' : undefined}>{label}{gatingOn() && !member && MEMBER_PATHS.includes(to) ? <><span aria-hidden="true"> 🔒</span><span className="sr-only"> (réservé aux membres)</span></> : null}{to === '/discussion' && unread > 0 ? <span className="badge" aria-label={`${unread} message${unread > 1 ? 's' : ''} non lu${unread > 1 ? 's' : ''}`}>{unread}</span> : null}</Link>)}</nav>
       </header>
       <ChatPoller />
+      {member && <ReminderRunner />}
       <main className="page" id="main"><StorageBanner /><BackupBanner />{page}</main>
-      <footer className="foot muted">Tes données restent sur cet appareil · <Link to="/regles">Règles</Link> · <Link to="/apropos">À propos</Link> · Outil de suivi personnel, pas un dispositif médical.</footer>
+      <footer className="foot muted">{authServer ? 'Tes bilans restent sur cet appareil (sauf sauvegarde en ligne activée par toi)' : 'Tes données restent sur cet appareil'} · <Link to="/regles">Règles</Link> · <Link to="/apropos">À propos</Link> · Outil de suivi personnel, pas un dispositif médical.</footer>
     </>
   );
 }
 
 /** Résultat d'un clic sur le lien reçu par e-mail : s'affiche tout en haut, quel que soit l'écran. */
 function AuthReturnBanner() {
-  const r = useSyncExternalStore(subscribeAuthReturn, getAuthReturn);
+  const r = useSyncExternalStore(subscribeNotice, getNotice);
   if (!r) return null;
   return (
     <div className="narrow" style={{ margin: '12px auto 0', padding: '0 12px' }}>
       <Alert kind={r.ok ? 'success' : 'error'}>
-        {r.ok ? <><strong>Connexion confirmée.</strong> Ton adresse {r.masked} est confirmée.</> : <>{r.message}</>}{' '}
-        <button type="button" className="linklike" onClick={dismissAuthReturn}>Fermer</button>
+        {r.text}{' '}
+        <button type="button" className="linklike" onClick={dismissNotice}>Fermer</button>
       </Alert>
     </div>
   );

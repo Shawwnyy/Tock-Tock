@@ -67,7 +67,8 @@ describe('règles : structure et principes', () => {
   test('texte exportable : principes, sections « compte » et « droits », version', () => {
     const t = rulesAsText();
     expect(t).toContain('LES 5 PRINCIPES');
-    expect(t).toContain('Compte, e-mail, téléphone et code de connexion');
+    expect(t).toContain('Compte, e-mail et code de connexion');
+    expect(t).not.toMatch(/SMS|numéro doit être un mobile/);
     expect(t).toContain('Tes droits');
     expect(t).toContain('ne le simule jamais');
     expect(RULES_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}\.\d+$/);
@@ -81,7 +82,11 @@ describe('règles : structure et principes', () => {
 
 describe('retour d\'un lien reçu par e-mail', () => {
   test('lecture de l\'adresse : jeton, erreur, ou rien', () => {
-    expect(parseAuthHash('#access_token=abc.def.ghi&expires_in=3600&refresh_token=zzz&type=magiclink')).toEqual({ kind: 'token', token: 'abc.def.ghi' });
+    const tok = parseAuthHash('#access_token=abc.def.ghi&expires_in=3600&refresh_token=zzz&type=magiclink');
+    expect(tok).toMatchObject({ kind: 'token', token: 'abc.def.ghi', refresh: 'zzz' });
+    expect(Math.abs((tok as { expiresAt: number }).expiresAt - (Math.floor(Date.now() / 1000) + 3600))).toBeLessThanOrEqual(2);
+    expect(parseAuthHash('#access_token=a.b.c&expires_at=1900000000&expires_in=10&refresh_token=r')).toEqual({ kind: 'token', token: 'a.b.c', refresh: 'r', expiresAt: 1900000000 });
+    expect(parseAuthHash('#access_token=a.b.c')).toEqual({ kind: 'token', token: 'a.b.c', refresh: null, expiresAt: null });
     expect(parseAuthHash('#error=access_denied&error_code=otp_expired&error_description=x')).toEqual({ kind: 'error', code: 'otp_expired' });
     expect(parseAuthHash('#/accueil')).toBeNull();
     expect(parseAuthHash('')).toBeNull();
@@ -89,7 +94,7 @@ describe('retour d\'un lien reçu par e-mail', () => {
   test('le serveur confirme : seul l\'identifiant masqué est renvoyé, jamais le jeton', async () => {
     const calls: Call[] = [];
     const r = await confirmLinkToken(srv, 'abc.def.ghi', fakeFetch(200, { email: 'leo@gmail.com', id: 'x' }, calls));
-    expect(r).toEqual({ ok: true, kind: 'email', masked: 'l••@gmail.com' });
+    expect(r).toEqual({ ok: true, kind: 'email', masked: 'l••@gmail.com', userId: 'x' });
     expect(calls[0].url).toBe('https://abcd.supabase.co/auth/v1/user');
     const h = calls[0].init.headers as Record<string, string>;
     expect(h.apikey).toBe('public-anon-key');

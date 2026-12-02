@@ -8,6 +8,8 @@ import { chatAvailable } from './chatApi';
 import { myTag } from './chat';
 import { EXERCISES } from './data';
 import { weekCount } from './exercises';
+import { MemberInvite } from './member';
+import { useMember } from './session';
 import { checkinsSorted, streaks, today, useStore, type Store } from './store';
 
 const TIPS = [
@@ -50,6 +52,7 @@ function idea(s: Store, t: string, todayGeneral: number | null) {
 
 export function Home() {
   const s = useStore();
+  const member = useMember();
   const [copied, setCopied] = useState(false);
   const t = today(s);
   const list = checkinsSorted(s);
@@ -95,6 +98,8 @@ export function Home() {
 
       <Card title={id.title}><p>{id.text}</p><Link to={id.to} className="btn btn-ghost">{id.cta}</Link></Card>
 
+      {member ? (
+        <>
       <Card title="Mes objectifs" actions={<Link to="/objectifs">Tout voir</Link>}>
         {goals.length === 0 ? <p className="muted">Aucun objectif en cours. Un objectif avec 2 ou 3 petites étapes, c'est déjà un bon début.</p> : (
           <ul className="plain">{goals.map((g) => { const done = g.steps.filter((x) => x.done).length; const next = g.steps.find((x) => !x.done); return (
@@ -112,8 +117,15 @@ export function Home() {
         </div>
       </Card>
 
+        </>
+      ) : <MemberInvite what="Les objectifs, les exercices de bien-être, l'assistant, la bibliothèque, la discussion et le tableau de bord sont réservés aux membres." />}
+
       <Card title="Raccourcis">
-        <div className="row"><Link to="/bien-etre" className="btn btn-ghost">Respirer</Link><Link to="/objectifs" className="btn btn-ghost">Mes objectifs</Link><Link to="/bibliotheque" className="btn btn-ghost">Bibliothèque</Link><Link to="/aide" className="btn btn-ghost">Aide et écoute</Link></div>
+        <div className="row">
+          {([['/bien-etre', 'Respirer', true], ['/objectifs', 'Mes objectifs', true], ['/bibliotheque', 'Bibliothèque', true], ['/aide', 'Aide et écoute', false]] as const).map(([to, label, reserved]) => (
+            <Link key={to} to={to} className="btn btn-ghost">{label}{reserved && !member ? <><span aria-hidden="true"> 🔒</span><span className="sr-only"> (réservé aux membres)</span></> : null}</Link>
+          ))}
+        </div>
       </Card>
     </div>
   );

@@ -22,7 +22,7 @@ export interface OtpFlowProps {
   intent?: 'signin' | 'signup';
 }
 
-export function OtpFlow({ send, verify, onVerified, phoneEnabled = true, available = true, expiryMinutes = 10, resendSeconds = 60, maxAttempts = 5, intent }: OtpFlowProps) {
+export function OtpFlow({ send, verify, onVerified, phoneEnabled = true, available = true, expiryMinutes, resendSeconds = 60, maxAttempts = 5, intent }: OtpFlowProps) {
   const [kind, setKind] = useState<CredentialKind>('email');
   const [step, setStep] = useState<'identify' | 'code'>('identify');
   const [raw, setRaw] = useState('');
@@ -110,7 +110,7 @@ export function OtpFlow({ send, verify, onVerified, phoneEnabled = true, availab
         <p>{target.kind === 'email'
           ? <>Si l'adresse <strong>{target.shown}</strong> est correcte, un e-mail avec un code à {OTP_LENGTH} chiffres vient de partir. Pense à regarder tes courriers indésirables.</>
           : <>Si le numéro <strong>{target.shown}</strong> est correct, un SMS avec un code à {OTP_LENGTH} chiffres vient de partir. Il peut mettre une minute à arriver.</>}</p>
-        <Field id="otp" label={`Code à ${OTP_LENGTH} chiffres`} hint={`Le code expire au bout de ${expiryMinutes} minutes et ne sert qu'une fois. Ne le partage avec personne : personne de Tock Tock ne te le demandera jamais.`}>
+        <Field id="otp" label={`Code à ${OTP_LENGTH} chiffres`} hint={`${expiryMinutes ? `Le code expire au bout de ${expiryMinutes} minutes` : 'Le code expire au bout d\'un certain temps'} et ne sert qu'une fois. Ne le partage avec personne : personne de Tock Tock ne te le demandera jamais.`}>
           <input id="otp" ref={codeRef} inputMode="numeric" autoComplete="one-time-code" maxLength={OTP_LENGTH + 4} value={code} disabled={locked}
             aria-invalid={showCodeProblem || undefined} aria-describedby={showCodeProblem ? 'otp-problem otp-hint' : 'otp-hint'}
             onChange={(e) => { setCode(e.target.value); setError(null); }} onBlur={() => setCodeTouched(code.length > 0)} />

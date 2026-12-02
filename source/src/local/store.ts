@@ -40,6 +40,12 @@ export interface Settings {
   handle: string;
   /** Identifiant CONFIRMÉ par un code : on ne garde que sa version masquée, jamais l'adresse ni le numéro, ni aucun jeton. */
   account: { kind: 'email' | 'phone'; masked: string; verified_at: string } | null;
+  /** Taille du texte (réglage de membre). */
+  fontScale: 'normal' | 'large' | 'xlarge';
+  /** Sauvegarde en ligne : activée uniquement par un geste explicite de la personne (consentement daté). */
+  cloud_sync: boolean; cloud_consent_at: string | null;
+  /** Rappel quotidien (propre à cet appareil : jamais synchronisé). */
+  reminder: { enabled: boolean; time: string };
 }
 /** Bilan partagé avec quelqu'un : uniquement des MOYENNES du jour (jamais de zéro inventé : null = indisponible), douleur et note seulement si autorisées. */
 export interface Snapshot { date: string; general: number | null; categories: { name: string; avg: number | null }[]; pain?: { score: number | null; zone: string | null }; note?: string; empty?: boolean }
@@ -83,6 +89,7 @@ function seed(): Store {
       name: '', theme: 'auto', country: countryFromTimezone(tz), timezone: tz, onboarded: false, rules_accepted_version: null, rules_accepted_at: null, quickMode: false, lastBackupAt: null, supportEmail: '',
       chronicle_auto: true, includeNotes: true, includeGoals: true, includePain: false, includeHistory: true, pdfSensitive: false,
       pinHash: null, pinSalt: null, welcome_done: false, account: null, handle: randomHandle(),
+      fontScale: 'normal', cloud_sync: false, cloud_consent_at: null, reminder: { enabled: false, time: '20:00' },
     },
   };
 }
@@ -137,6 +144,7 @@ persist();
 
 export const storageWorks = (): boolean => persistOk;
 export const getState = (): Store => state;
+export const subscribeStore = (f: () => void): (() => void) => { subs.add(f); return () => { subs.delete(f); }; };
 export function update(fn: (s: Store) => void): void {
   const next = structuredClone(state);
   fn(next);
