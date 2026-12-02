@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { HELP_RESOURCES } from '../../supabase/functions/_shared/crisis.ts';
 import { Alert, Button, Card, Field } from '../components/ui';
 import { Link, RouterProvider, usePath } from '../lib/router';
@@ -10,6 +10,7 @@ import { ChatPage, ChatPoller } from './chatView';
 import { Home } from './home';
 import { unreadTotal } from './chat';
 import { authServer } from './gotrue';
+import { dismissAuthReturn, getAuthReturn, subscribeAuthReturn } from './authLink';
 import { formatClock, formatClockDate, msToNextSecond } from './clock';
 import { RULES_VERSION } from './rules';
 import { RulesGate, RulesPage, RulesView } from './rulesView';
@@ -156,7 +157,25 @@ function Shell() {
   );
 }
 
+/** Résultat d'un clic sur le lien reçu par e-mail : s'affiche tout en haut, quel que soit l'écran. */
+function AuthReturnBanner() {
+  const r = useSyncExternalStore(subscribeAuthReturn, getAuthReturn);
+  if (!r) return null;
+  return (
+    <div className="narrow" style={{ margin: '12px auto 0', padding: '0 12px' }}>
+      <Alert kind={r.ok ? 'success' : 'error'}>
+        {r.ok ? <><strong>Connexion confirmée.</strong> Ton adresse {r.masked} est confirmée.</> : <>{r.message}</>}{' '}
+        <button type="button" className="linklike" onClick={dismissAuthReturn}>Fermer</button>
+      </Alert>
+    </div>
+  );
+}
+
 export function LocalApp() {
+  return <><AuthReturnBanner /><LocalAppInner /></>;
+}
+
+function LocalAppInner() {
   const s = useStore();
   // Le verrou ne s'applique qu'à l'OUVERTURE : définir un code pendant la session ne verrouille pas aussitôt l'écran.
   const [lockedAtStart] = useState(!!s.settings.pinHash);

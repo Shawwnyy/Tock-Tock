@@ -1,6 +1,6 @@
 // Client d'authentification de la version locale : requêtes envoyées, erreurs traduites, jamais de jeton conservé.
 import { describe, expect, test } from 'bun:test';
-import { sendCode, verifyCode } from '../src/local/gotrue.ts';
+import { confirmLinkToken, parseAuthHash, sendCode, verifyCode } from '../src/local/gotrue.ts';
 import { PRINCIPLES, RULE_SECTIONS, RULES_VERSION, rulesAsText } from '../src/local/rules.ts';
 
 const srv = { url: 'https://abcd.supabase.co/', key: 'public-anon-key' };
@@ -76,5 +76,30 @@ describe('règles : structure et principes', () => {
     const rule = RULE_SECTIONS.find((s) => s.id === 'calcul')!.rules.find((r) => r.rule.includes('moyenne générale'))!;
     expect(rule.why).toContain('(7 + 4) ÷ 2 = 5,5');
     expect((((8 + 6) / 2) + 4) / 2).toBe(5.5);
+  });
+});
+
+describe('retour d\'un lien reçu par e-mail', () => {
+  test('lecture de l\'adresse : jeton, erreur, ou rien', () => {
+    expect(parseAuthHash('#access_token=abc.def.ghi&expires_in=3600&refresh_token=zzz&type=magiclink')).toEqual({ kind: 'token', token: 'abc.def.ghi' });
+    expect(parseAuthHash('#error=access_denied&error_code=otp_expired&error_description=x')).toEqual({ kind: 'error', code: 'otp_expired' });
+    expect(parseAuthHash('#/accueil')).toBeNull();
+    expect(parseAuthHash('')).toBeNull();
+  });
+  test('le serveur confirme : seul l\'identifiant masqué est renvoyé, jamais le jeton', async () => {
+    const calls: Call[] = [];
+    const r = await confirmLinkToken(srv, 'abc.def.ghi', fakeFetch(200, { email: 'leo@gmail.com', id: 'x' }, calls));
+    expect(r).toEqual({ ok: true, kind: 'email', masked: 'l••@gmail.com' });
+    expect(calls[0].url).toBe('https://abcd.supabase.co/auth/v1/user');
+    const h = calls[0].init.headers as Record<string, string>;
+    expect(h.apikey).toBe('public-anon-key');
+    expect(h.Authorization).toBe('Bearer abc.def.ghi');
+    expect(JSON.stringify(r)).not.toContain('abc.def.ghi');
+  });
+  test('jeton refusé (expiré) ou réseau coupé : message clair', async () => {
+    const a = await confirmLinkToken(srv, 'x', fakeFetch(401, { msg: 'invalid JWT' }));
+    expect((a as { message: string }).message).toContain('expiré');
+    const b = await confirmLinkToken(srv, 'x', (async () => { throw new TypeError('Failed to fetch'); }) as unknown as typeof fetch);
+    expect((b as { message: string }).message).toContain('Connexion impossible');
   });
 });
