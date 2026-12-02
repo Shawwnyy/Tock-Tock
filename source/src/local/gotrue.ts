@@ -18,7 +18,8 @@ async function call(srv: AuthServer, path: string, body: unknown, f: Fetch, step
   const timer = ctl ? setTimeout(() => ctl.abort(), 15000) : null;
   try {
     const res = await f(`${srv.url.replace(/\/$/, '')}/auth/v1/${path}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: srv.key, Authorization: `Bearer ${srv.key}` },
+      // Les clés « sb_publishable_… » ne sont pas des JWT : on ne les envoie que dans `apikey`. Seule l'ancienne clé « anon » (JWT) va aussi dans Authorization.
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: srv.key, ...(srv.key.split('.').length === 3 ? { Authorization: `Bearer ${srv.key}` } : {}) },
       body: JSON.stringify(body), signal: ctl?.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
     });
     if (res.ok) return { ok: true };

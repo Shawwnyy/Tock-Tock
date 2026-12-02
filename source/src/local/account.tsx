@@ -10,7 +10,7 @@ import { randomHandle, update, useStore } from './store';
 const flowProps = (intent?: 'signin' | 'signup') => ({
   intent,
   available: !!authServer,
-  phoneEnabled: true,
+  phoneEnabled: false, // SMS non configuré sur ce projet Supabase (« phone » désactivé) : seul l'e-mail est proposé
   send: (k: 'email' | 'phone', v: string) => (authServer ? sendCode(authServer, k, v) : Promise.resolve({ ok: false as const, message: 'Aucun serveur relié.' })),
   verify: (k: 'email' | 'phone', v: string, c: string) => (authServer ? verifyCode(authServer, k, v, c) : Promise.resolve({ ok: false as const, message: 'Aucun serveur relié.' })),
 });
@@ -28,7 +28,7 @@ export function Welcome() {
   return (
     <main className="narrow stack" id="main">
       <h1>Tock Tock</h1>
-      <p className="lead">Ton carnet de bord personnel, privé. Connecte-toi ou crée un compte avec un code reçu par e-mail ou par SMS, ou continue sans compte.</p>
+      <p className="lead">Ton carnet de bord personnel, privé. Connecte-toi ou crée un compte avec un code reçu par e-mail, ou continue sans compte.</p>
       <Card title="Connexion ou inscription"><OtpFlow {...flowProps()} onVerified={(k, m) => remember(k, m)} />{authServer && <p className="muted">{WHY}</p>}</Card>
       {s.settings.account ? (
         <Button onClick={() => update((n) => { n.settings.welcome_done = true; })}>Continuer</Button>
