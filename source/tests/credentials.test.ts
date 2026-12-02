@@ -69,6 +69,7 @@ describe('masquage et messages d\'erreur', () => {
     expect(authErrorMessage({ message: 'For security purposes, you can only request this after 52 seconds.' }, 'send')).toMatch(/Trop de demandes/);
     expect(authErrorMessage({ status: 403, error_code: 'otp_expired' }, 'verify')).toMatch(/incorrect ou expiré/);
     expect(authErrorMessage({ error_code: 'sms_send_failed' }, 'send')).toMatch(/SMS n'est pas disponible/);
+    expect(authErrorMessage({ status: 500, error_code: 'unexpected_failure', msg: 'Error sending confirmation email' }, 'send')).toMatch(/n'arrive pas à envoyer l'e-mail/);
     expect(authErrorMessage({ message: 'Failed to fetch' }, 'send')).toMatch(/Connexion impossible/);
     for (const e of [{ error_code: 'user_not_found' }, { status: 422, message: 'Signups not allowed for otp' }, { status: 500 }]) expect(authErrorMessage(e, 'send')).not.toMatch(/introuvable|n'existe pas|inconnu/i);
   });

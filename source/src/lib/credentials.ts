@@ -126,5 +126,9 @@ export function authErrorMessage(err: AuthErrorLike | null | undefined, step: 's
   if (code === 'email_provider_disabled' || code === 'signup_disabled' || code === 'otp_disabled') return 'La connexion par ce moyen est désactivée sur ce service.';
   if (code === 'captcha_failed') return 'La vérification anti-robot a échoué. Réessaie.';
   if (code === 'user_banned') return 'Ce compte ne peut pas se connecter pour le moment.';
+  // Erreur côté serveur (HTTP 5xx, « Error sending confirmation email » : réglage d'envoi d'e-mails/SMTP défaillant) : réessayer tout de suite ne sert à rien.
+  if ((typeof status === 'number' && status >= 500) || code === 'unexpected_failure' || text.includes('sending') || text.includes('smtp')) {
+    return 'Le service n\'arrive pas à envoyer l\'e-mail (panne ou mauvais réglage côté serveur). Réessayer tout de suite ne servira à rien : réessaie plus tard, et préviens la personne qui gère le service si cela dure.';
+  }
   return 'Impossible d\'envoyer le code pour le moment. Réessaie dans un instant.';
 }
