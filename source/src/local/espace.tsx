@@ -179,7 +179,7 @@ function Profile() {
         <p className="muted">{authServer ? 'Ces préférences suivent ton compte si tu actives la sauvegarde en ligne. ' : 'Ces préférences restent sur cet appareil. '}Le code PIN reste, lui, propre à chaque appareil (<Link to="/reglages">Réglages</Link>).</p>
       </Card>
       {authServer && <Card title="Supprimer mon compte">
-        <p>Supprime ton compte et ta sauvegarde en ligne sur le serveur, définitivement. <strong>Tes bilans restent sur cet appareil.</strong> Tu pourras recréer un compte plus tard avec la même adresse.</p>
+        <p>Supprime ton compte et ta sauvegarde en ligne sur le serveur, définitivement. Ton pseudo, tes messages, tes images et tes conversations de la discussion sont effacés aussi. <strong>Tes bilans restent sur cet appareil.</strong> Tu pourras recréer un compte plus tard avec la même adresse.</p>
         <Field label="Pour confirmer, écris SUPPRIMER" id="pf-del"><input id="pf-del" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" /></Field>
         <Button variant="danger" busy={busy} disabled={confirmText.trim().toUpperCase() !== 'SUPPRIMER'} onClick={async () => {
           setBusy(true);

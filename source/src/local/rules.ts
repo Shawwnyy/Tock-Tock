@@ -2,9 +2,11 @@
 // Toute modification de fond doit changer RULES_VERSION : la personne devra alors accepter à nouveau (versionnage).
 import { authServer } from './gotrue';
 
-export const RULES_VERSION = '2026-12-02.1';
+export const RULES_VERSION = '2026-12-03.1';
 
 export const RULES_CHANGES = [
+  'Nouvelle discussion entre membres (section 14) : salons, messages privés sur demande acceptée et images, avec des conditions à accepter avant d\'écrire. La haine, le racisme, le sexisme, le harcèlement, les contenus sexuels et la violence sont interdits, dans les messages comme dans les images.',
+  'Nouveaux graphiques dans « Mon espace » : courbes, calendrier annuel, jours de la semaine, effets des habitudes, badges et bilan de la semaine à exporter en image. Rien n\'est inventé : un jour sans bilan reste un vide.',
   'Comptes avec code reçu par e-mail : sans compte, tu gardes le bilan du jour, l\'historique (courbes et calendrier), l\'aide et l\'écoute, les règles, l\'export et la suppression de tes données. Un compte gratuit ouvre en plus les objectifs, le bien-être, l\'assistant, la bibliothèque, la discussion et « Mon espace ».',
   'Nouvelle sauvegarde en ligne, facultative et désactivée par défaut : elle ne part qu\'après ton accord explicite. Elle n\'est pas chiffrée de bout en bout (section 7).',
   'Tu peux arrêter la sauvegarde en ligne, la supprimer, ou supprimer ton compte depuis « Mon espace » (section 9). Tes bilans restent alors sur ton appareil.',
@@ -178,7 +180,7 @@ export const RULE_SECTIONS: RuleSection[] = [
       { p: 'honnete', rule: 'L\'IA peut se tromper : ses réponses ne sont ni un avis médical ni une vérité.', why: 'Un texte fluide peut être faux. Vérifie, et parle à un professionnel pour toute question de santé.' },
     ],
   },
-  {
+  ...(online ? [] : [{
     id: 'discussion', title: '13. Discussion et partage de bilan (nom#)', scope: 'Version discussion (avec le petit serveur)',
     intro: online ? 'Réservée aux membres connectés. Tu discutes avec des personnes que tu connais : ton nom# (par exemple Léo#18428) sert d\'adresse, et n\'est pas lié à ton e-mail.' : 'Discuter avec des personnes que tu connais, sans compte : ton nom# (par exemple Léo#18428) sert d\'adresse.',
     rules: [
@@ -192,6 +194,25 @@ export const RULE_SECTIONS: RuleSection[] = [
       { p: 'humain', rule: 'La discussion n\'est pas un service d\'urgence : si tu écris des mots qui évoquent une détresse, des ressources d\'aide s\'affichent (ton message part quand même).', why: 'On n\'empêche personne de parler, mais on s\'assure qu\'il sache où trouver une aide humaine.' },
       { p: 'humain', rule: 'Bienveillance : pas d\'insultes, de harcèlement ni de menaces. Il n\'y a pas de modération humaine ici : c\'est pour cela que le blocage existe et qu\'on ne parle qu\'à des personnes qu\'on connaît.', why: 'Sans équipe pour intervenir, les protections doivent être dans tes mains.' },
       { p: 'honnete', rule: 'Un message n\'est livré que si la personne a activé la discussion et que le relais fonctionne. Il n\'y a pas d\'accusé de lecture, et si le relais est éteint, l\'écran le dit.', why: 'Annoncer « envoyé » quand rien n\'est arrivé serait mentir.' },
+    ],
+  } as RuleSection]),
+  {
+    id: 'membres', title: '14. Discussion entre membres (salons, messages privés, images)', scope: online ? undefined : 'Version reliée à un service de connexion uniquement',
+    intro: 'Réservée aux membres connectés. Tu écris sous un pseudo ; les autres membres ne voient pas ton adresse e-mail. Avant ton premier message, tu lis et tu acceptes des conditions détaillées (elles s\'affichent dans la discussion et peuvent être relues dans « Mes réglages »).',
+    rules: [
+      { p: 'humain', rule: 'La discussion est réservée aux 15 ans et plus : tu l\'affirmes en acceptant les conditions.', why: 'Protection des plus jeunes. Limite connue : l\'âge est déclaratif, il n\'est pas vérifié.' },
+      { p: 'main', rule: 'Rien ne s\'ouvre sans ton accord : tu dois lire les conditions jusqu\'en bas puis cocher quatre engagements. Si tu refuses, le reste de Tock Tock continue de fonctionner normalement.', why: 'Un accord qu\'on ne lit pas ne protège personne. Et la discussion ne doit jamais être une condition pour utiliser l\'outil.' },
+      { p: 'humain', rule: 'Sont interdits, dans les messages comme dans les images : la haine, le racisme, le sexisme, l\'homophobie et toute discrimination, le harcèlement, les menaces, les contenus sexuels, la violence ou les images choquantes, et tout contenu qui met un mineur en danger.', why: 'Un espace où l\'on parle de son bien-être n\'a de valeur que si chacun s\'y sent en sécurité. Ces limites sont écrites noir sur blanc pour que chacun sache ce qui est refusé.' },
+      { p: 'humain', rule: 'Un message privé commence par une demande : l\'autre personne doit l\'accepter avant que vous puissiez échanger, et aucune image ne passe avant cet accord.', why: 'Personne ne doit recevoir d\'image d\'un inconnu sans l\'avoir voulu. Refuser une demande est définitif pour cette conversation.' },
+      { p: 'main', rule: 'Tu peux bloquer quelqu\'un à tout moment ; la personne bloquée n\'en est pas informée. Tu peux aussi signaler n\'importe quel message.', why: 'Se protéger ne doit pas déclencher de représailles.' },
+      { p: 'humain', rule: 'Un message signalé par 3 membres, par un modérateur ou pour un risque concernant un mineur est masqué en attendant qu\'une personne le vérifie. La décision (classer, supprimer, suspendre) est humaine.', why: 'Un filtre automatique se trompe dans les deux sens : la décision finale doit venir d\'une personne.' },
+      { p: 'honnete', rule: 'Les images ne sont analysées par aucun logiciel : elles peuvent être vues avant d\'être vérifiées. Pour limiter les abus, l\'envoi d\'images n\'est possible que 10 minutes après ta première acceptation des conditions, avec un nombre limité d\'envois par heure.', why: 'Promettre une détection automatique serait faux. On préfère te dire le risque et te donner le moyen de signaler.' },
+      { p: 'donnees', rule: 'Chaque image est recompressée sur ton appareil avant l\'envoi, ce qui retire les informations cachées (lieu, appareil, date). Les images sont stockées de façon privée : seuls les membres qui voient le message peuvent les afficher.', why: 'Une photo peut révéler où tu habites sans que tu le saches.' },
+      { p: 'donnees', rule: 'Les modérateurs ne lisent pas les conversations privées. Ils ne voient que ce qui a été signalé, par une copie gardée le temps du traitement puis effacée.', why: 'Modérer ne doit pas devenir surveiller.' },
+      { p: 'honnete', rule: 'Les messages ne sont pas chiffrés de bout en bout : la personne qui gère le service technique pourrait, techniquement, les lire, y compris les messages privés. Ne partage jamais de mot de passe, d\'information bancaire ni de détail médical sensible.', why: 'C\'est une limite réelle, mieux vaut la connaître que la découvrir.' },
+      { p: 'donnees', rule: '« Quitter la discussion » efface ton pseudo, tes messages, tes images et tes conversations privées. Supprimer ton compte fait la même chose.', why: 'Tu dois pouvoir tout retirer, sans démarche compliquée. Les sauvegardes techniques de l\'hébergeur peuvent en garder une copie un temps limité.' },
+      { p: 'humain', rule: 'La discussion n\'est pas un service d\'urgence et personne n\'y est soignant. En cas de détresse ou de danger : 3114 (prévention du suicide, 24 h/24, gratuit) ou 112. Pour le harcèlement entre jeunes : 3018.', why: 'Un message sans réponse immédiate peut coûter cher. Les numéros sont humains, gratuits et joignables.' },
+      { p: 'honnete', rule: 'Les messages apparaissent après quelques secondes (l\'écran se met à jour régulièrement) et la modération n\'est pas assurée 24 h sur 24 : aucun délai de réponse n\'est garanti.', why: 'Ne pas promettre un temps réel ou une présence que le service ne peut pas tenir.' },
     ],
   },
 ];

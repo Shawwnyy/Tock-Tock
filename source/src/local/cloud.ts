@@ -4,6 +4,7 @@
 // - ne part JAMAIS : code PIN, clé de discussion, tickets, brouillons, adresse, jetons de session.
 import { useSyncExternalStore } from 'react';
 import { authServer } from './gotrue';
+import { purgeMyImages } from './communityApi';
 import { endSession, getAccessToken, getSession, subscribeSession } from './session';
 import { getState, normalizeStore, replaceAll, subscribeStore, update, type Settings, type Store } from './store';
 
@@ -96,7 +97,7 @@ export const useCloudStatus = (): CloudStatus => useSyncExternalStore(subscribeC
 // ---------------------------------------------------------------------------
 // Requêtes
 // ---------------------------------------------------------------------------
-class CloudError extends Error { constructor(public kind: 'auth' | 'network' | 'missing' | 'denied' | 'size' | 'conflict' | 'server', message: string) { super(message); } }
+class CloudError extends Error { constructor(public kind: 'auth' | 'network' | 'missing' | 'denied' | 'size' | 'conflict' | 'server' | 'images', message: string) { super(message); } }
 
 async function rest(path: string, init: { method?: string; json?: unknown; prefer?: string } = {}, retried = false): Promise<Response> {
   if (!authServer) throw new CloudError('auth', 'Aucun serveur relié.');
@@ -129,6 +130,7 @@ async function fetchRow(uid: string): Promise<Row | null> {
 
 function explain(e: unknown): { state: CloudState; message: string } {
   const k = e instanceof CloudError ? e.kind : 'server';
+  if (k === 'images') return { state: 'error', message: (e as Error).message };
   if (k === 'network') return { state: 'offline', message: 'Hors ligne : la sauvegarde reprendra toute seule dès que la connexion revient.' };
   if (k === 'auth') return { state: 'error', message: 'Session terminée : reconnecte-toi avec un nouveau code pour reprendre la sauvegarde.' };
   if (k === 'missing') return { state: 'error', message: 'La base de sauvegarde n\'est pas installée sur le serveur (la personne qui gère le service doit exécuter le fichier supabase-membres.sql).' };
@@ -240,6 +242,8 @@ export async function deleteCloudData(): Promise<void> {
 }
 /** Supprime le compte (et sa sauvegarde en ligne) côté serveur, puis déconnecte. Les bilans restent sur cet appareil. */
 export async function deleteAccount(): Promise<void> {
+  // Les images de la discussion sont des fichiers : on les efface AVANT le compte (ensuite plus personne ne pourrait le faire).
+  try { await purgeMyImages(); } catch { throw new CloudError('images', 'Les images de la discussion n\'ont pas pu être effacées : réessaie dans un moment, ton compte n\'a pas été supprimé.'); }
   await rest('rpc/delete_my_account', { method: 'POST', json: {}, prefer: 'return=minimal' });
   saveMeta(null);
   update((n) => { n.settings.cloud_sync = false; n.settings.cloud_consent_at = null; });

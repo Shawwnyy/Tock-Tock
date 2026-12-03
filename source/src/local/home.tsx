@@ -5,6 +5,7 @@ import { formatDateFr } from '../../supabase/functions/_shared/chronicle.ts';
 import { Alert, Button, Card } from '../components/ui';
 import { Link } from '../lib/router';
 import { chatAvailable } from './chatApi';
+import { authServer } from './gotrue';
 import { myTag } from './chat';
 import { EXERCISES } from './data';
 import { weekCount } from './exercises';
@@ -108,6 +109,12 @@ export function Home() {
         )}
       </Card>
 
+      {authServer ? (
+        <Card title="Discussion entre membres">
+          <p>Des salons pour discuter et s'entraider, des messages privés (sur demande acceptée) et des images, avec des règles claires contre la haine, le racisme, le sexisme et le harcèlement.</p>
+          <Link to="/discussion" className="btn btn-primary">Ouvrir la discussion</Link>
+        </Card>
+      ) : (
       <Card title="Discussion">
         <p>Ton nom# : <strong className="handle">{myTag(s)}</strong></p>
         <p className="muted">Donne-le à quelqu'un pour discuter avec lui, ou pour lui permettre (avec ton accord à chaque fois) de voir ton bilan du jour.</p>
@@ -116,6 +123,7 @@ export function Home() {
           <Link to="/discussion" className="btn btn-ghost">{chatAvailable ? 'Ouvrir la discussion' : 'À propos de la discussion'}</Link>
         </div>
       </Card>
+      )}
 
         </>
       ) : <MemberInvite what="Les objectifs, les exercices de bien-être, l'assistant, la bibliothèque, la discussion et le tableau de bord sont réservés aux membres." />}

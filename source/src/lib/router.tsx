@@ -24,7 +24,7 @@ export function navigate(to: string) {
   window.location.hash = to;
 }
 
-export function Link({ to, children, className, ...rest }: { to: string; children: ReactNode; className?: string; 'aria-current'?: 'page' | undefined }) {
+export function Link({ to, children, className, ...rest }: { to: string; children: ReactNode; className?: string; title?: string; 'aria-current'?: 'page' | undefined }) {
   return (
     <a href={`#${to}`} className={className} {...rest}>
       {children}

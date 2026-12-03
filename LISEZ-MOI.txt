@@ -13,6 +13,8 @@ SITE EN LIGNE : VISITEUR OU MEMBRE (version publiée sur GitHub Pages, reliée �
   AVEC UN COMPTE GRATUIT (membre), on ajoute : objectifs, bien-être (exercices), assistant, bibliothèque, discussion,
   observations / chroniques / rapport PDF de l'historique, indicateurs personnalisés, et « Mon espace » :
     - Tableau de bord (chiffres et graphique sur 7, 30 ou 90 jours) ;
+    - Analyses : courbes, calendrier de l'année, jours de la semaine, effet des habitudes, bilan de la semaine à
+      exporter en image (un jour sans bilan reste un VIDE, jamais un zéro) ; Badges ; couleur d'accent au choix ;
     - Profil et préférences (prénom, taille du texte, bilan rapide par défaut, thème) + suppression du compte ;
     - Rappels (rappel quotidien tant que l'onglet est ouvert + fichier agenda .ics qui, lui, sonne même onglet fermé) ;
     - Sauvegarde en ligne FACULTATIVE (désactivée par défaut, case à cocher obligatoire avant le premier envoi).
@@ -23,6 +25,30 @@ SITE EN LIGNE : VISITEUR OU MEMBRE (version publiée sur GitHub Pages, reliée �
   « supabase-membres.sql » (à la racine de ce dossier), puis Run. Sans cela, l'appli affiche « la base de sauvegarde
   n'est pas installée » : tout le reste (connexion, outils membres) marche déjà.
   Aussi : Authentication > Email Templates : le modèle « Magic Link » ET « Confirm signup » doivent contenir {{ .Token }}.
+
+DISCUSSION ENTRE MEMBRES (salons, messages privés, images) : À INSTALLER UNE FOIS
+  1. Supabase > SQL Editor : coller « supabase-chat.sql » (à la racine de ce dossier, APRÈS supabase-membres.sql), puis Run.
+     Sans cela, la page Discussion affiche « la discussion n'est pas encore installée » : le reste marche.
+  2. DEVENIR MODÉRATEUR : dans ce même fichier, tout en bas, remplace  ton-adresse@exemple.com  par l'adresse e-mail
+     de TON compte Tock Tock (celui avec lequel tu te connectes), puis relance le fichier. Sans modérateur, les
+     signalements s'accumulent et personne ne peut les traiter. Ensuite : Discussion > onglet « Modération ».
+  3. Facultatif : une adresse de contact pour contester une décision : source/src/local/chatTerms.ts, constante
+     CHAT_CONTACT (vide par défaut), puis reconstruire. Si tu modifies le TEXTE des conditions, change aussi
+     CHAT_TERMS_VERSION ET la fonction chat_terms_version() dans le SQL (même valeur) : tout le monde devra les
+     accepter de nouveau. Un test automatique vérifie que les deux valeurs sont identiques.
+  Ce qui existe : 5 salons ; messages privés qui commencent par une DEMANDE à accepter (aucune image avant) ;
+  images (JPEG/PNG/WebP, recompressées sur l'appareil : la position GPS et les infos de l'appareil sont retirées) ;
+  conditions à lire jusqu'en bas puis 4 cases à cocher avant le premier message (haine, racisme, sexisme,
+  harcèlement, contenus sexuels ou violents, mineurs : interdits) ; case de charte à cocher avant CHAQUE image ;
+  signalement (masquage automatique à 3 signalements de membres inscrits depuis 1 jour, ou 1 de modérateur, ou « mineur
+  en danger ») ; blocage ; suspension ; quitter la discussion (efface tout) ; limites de débit anti-spam.
+  Hypothèses prises (modifiables dans le SQL) : 15 ans minimum (déclaratif), images possibles 10 minutes après
+  l'acceptation, 4 messages / 20 s, 10 images / heure, 5 demandes privées / 24 h.
+  LIMITES HONNÊTES : AUCUNE analyse automatique des images ni des textes (un contenu interdit peut être vu avant
+  d'être signalé) ; pas de chiffrement de bout en bout (l'administrateur du projet peut techniquement tout lire) ;
+  la modération est HUMAINE (toi), pas 24 h/24 ; les messages arrivent en quelques secondes (pas de temps réel) ;
+  un projet gratuit est mis en pause après une semaine sans activité. Fais relire les conditions (CGU, mentions
+  légales, RGPD) par un juriste avant une ouverture large : je ne suis pas avocat.
 
   Sauvegarde en ligne, en clair : une ligne par membre, protégée par des règles d'accès (seul ton compte la lit) et
   HTTPS ; PAS chiffrée de bout en bout (l'administrateur du projet Supabase peut techniquement la lire) ; les
@@ -40,7 +66,7 @@ CONNEXION PAR CODE : COMMENT RECONSTRUIRE LE FICHIER RELIÉ À TON SERVEUR
 
 RÈGLES ET PRINCIPE
   5 principes (tes données sont à toi / rien n'est inventé / tu gardes la main / l'humain d'abord / honnête sur ses
-  limites) et 82 règles (77 dans le fichier hors ligne) réparties en 13 sections (dont « Discussion et partage de bilan »), chacune dépliable avec son « pourquoi » et le principe qu'elle protège.
+  limites) et 80 règles (90 dans le fichier hors ligne) réparties en 13 sections (dont « Discussion entre membres »), chacune dépliable avec son « pourquoi » et le principe qu'elle protège.
   Sections : objectifs et petites victoires, respiration/assistant, confidentialité et sauvegarde en ligne, compte et
   code de connexion, tes droits, assistant avec IA (serveur). Les règles sont versionnées : si elles changent, il faut les accepter à nouveau
   (tu peux toujours exporter tes données sans accepter).
@@ -53,7 +79,7 @@ METTRE EN LIGNE (hébergement)
        - Netlify : glisse le dossier a-publier sur app.netlify.com/drop.
   3. Ouvre l'adresse : tu dois voir l'accueil de Tock Tock. Les données restent dans le navigateur de chaque personne.
   - NE PUBLIE PAS le dossier source/ tel quel : c'est du code à compiler (il affiche un message d'explication, plus une page blanche).
-  - La DISCUSSION ne marche pas sur un hébergement statique : il faut un hébergeur qui exécute Node.js (dossier discussion/).
+  - La DISCUSSION ENTRE MEMBRES marche sur un hébergement statique (GitHub Pages) grâce à Supabase (voir plus haut). L'ancienne discussion « nom# » (dossier discussion/) n'est utilisée que dans la variante sans Supabase et demande un hébergeur Node.js.
   - Vérifié : l'application servie en HTTP sous /Tock-Tock/ (3 parcours navigateur). NON vérifié : un vrai hébergeur.
   - Je n'ai pas pu reproduire ta page « Tock-Tock » vide : ce titre n'existe nulle part dans mon code, donc je ne sais pas
     ce que ton hébergeur a publié. Si elle revient, envoie-moi l'adresse du site ou la liste des fichiers publiés.

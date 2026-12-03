@@ -7,6 +7,7 @@ import { History, Today } from './pagesA';
 import { About, Assistant, Goals, Library, SettingsPage, Wellbeing } from './pagesB';
 import { AccountPage, Welcome } from './account';
 import { ChatPage, ChatPoller } from './chatView';
+import { CommunityPage } from './community';
 import { Home } from './home';
 import { unreadTotal } from './chat';
 import { authServer } from './gotrue';
@@ -152,7 +153,7 @@ function Shell() {
   const gate = (title: string, what: string, el: JSX.Element) => <MemberGate title={title} what={what}>{el}</MemberGate>;
   const page = path.startsWith('/historique') ? <History /> : path.startsWith('/objectifs') ? gate('Objectifs', 'Les objectifs avec leurs petites étapes, tes séries et tes petites victoires sont réservés aux membres.', <Goals />) : path.startsWith('/bien-etre') ? gate('Bien-être', 'Les exercices guidés (respiration, ancrage, relaxation, écriture…) sont réservés aux membres. Si tu vas mal en ce moment, l\'onglet « Aide » reste ouvert à tous.', <Wellbeing />)
     : path.startsWith('/assistant') ? gate('Assistant', 'L\'assistant, qui t\'aide à relire ta semaine, est réservé aux membres.', <Assistant />) : path.startsWith('/bibliotheque') ? gate('Bibliothèque', 'La bibliothèque de ressources est réservée aux membres.', <Library />) : path.startsWith('/aide') ? <Support />
-      : path.startsWith('/discussion') ? gate('Discussion', 'La discussion et le partage de bilan sont réservés aux membres.', <ChatPage />) : path.startsWith('/espace') ? <Espace /> : path.startsWith('/reglages') ? <SettingsPage /> : path.startsWith('/compte') ? <AccountPage /> : path.startsWith('/regles') ? <RulesPage /> : path.startsWith('/apropos') ? <About /> : path.startsWith('/aujourdhui') ? <Today /> : <Home />;
+      : path.startsWith('/discussion') ? gate('Discussion', authServer ? 'La discussion entre membres (salons, messages privés, images) est réservée aux membres connectés.' : 'La discussion et le partage de bilan sont réservés aux membres.', authServer ? <CommunityPage /> : <ChatPage />) : path.startsWith('/espace') ? <Espace /> : path.startsWith('/reglages') ? <SettingsPage /> : path.startsWith('/compte') ? <AccountPage /> : path.startsWith('/regles') ? <RulesPage /> : path.startsWith('/apropos') ? <About /> : path.startsWith('/aujourdhui') ? <Today /> : <Home />;
   return (
     <>
       <a className="skip" href="#main">Aller au contenu</a>
