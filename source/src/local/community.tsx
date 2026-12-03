@@ -34,8 +34,20 @@ function TermsGate({ me, onDone }: { me: api.ChatMe; onDone: (m: api.ChatMe) => 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const box = useRef<HTMLDivElement>(null);
-  const check = () => { const el = box.current; if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 14) setRead(true); };
-  useEffect(() => { check(); }, []);
+  const end = useRef<HTMLDivElement>(null);
+  const check = () => { const el = box.current; if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 24) setRead(true); };
+  useEffect(() => {
+    // Arrivé en bas par n'importe quel moyen (souris, doigt, clavier « Fin », zoom, fenêtre redimensionnée) : les cases se débloquent.
+    const el = box.current, tail = end.current;
+    check();
+    window.addEventListener('resize', check);
+    let io: IntersectionObserver | undefined;
+    if (el && tail && typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setRead(true); }, { root: el, threshold: 0.5 });
+      io.observe(tail);
+    }
+    return () => { window.removeEventListener('resize', check); io?.disconnect(); };
+  }, []);
   const all = CHAT_CHECKS.every((c) => checks[c.id]);
   const p = pseudo.trim();
   const pseudoOk = !first || validPseudo(p);
@@ -47,8 +59,8 @@ function TermsGate({ me, onDone }: { me: api.ChatMe; onDone: (m: api.ChatMe) => 
     <>
       <Card title={first ? 'Bienvenue dans la discussion' : 'Les conditions ont changé'}>
         <p>{first ? 'Avant d\'écrire ou d\'envoyer une image, lis les conditions et accepte-les. Elles interdisent notamment la haine, le racisme, le sexisme et les contenus sexuels ou violents, dans les messages comme dans les images.' : 'Les conditions de la discussion ont été mises à jour. Lis-les et accepte-les de nouveau pour continuer.'}</p>
-        <div className="cm-terms" ref={box} onScroll={check} tabIndex={0} role="region" aria-label="Conditions d'utilisation de la discussion"><TermsText /></div>
-        {!read && <p className="muted" role="status">Fais défiler jusqu'en bas pour pouvoir accepter.</p>}
+        <div className="cm-terms" ref={box} onScroll={check} tabIndex={0} role="region" aria-label="Conditions d'utilisation de la discussion"><TermsText /><div ref={end} style={{ height: 8 }} aria-hidden="true" /></div>
+        {!read && <p className="muted" role="status">Fais défiler le cadre ci-dessus jusqu'en bas pour pouvoir accepter.</p>}
       </Card>
       <Card title="Ton accord">
         {first && (
@@ -57,6 +69,10 @@ function TermsGate({ me, onDone }: { me: api.ChatMe; onDone: (m: api.ChatMe) => 
           </Field>
         )}
         {first && p !== '' && !validPseudo(p) && <p className="muted" role="status">Ce pseudo n'est pas valide : {PSEUDO_HINT}</p>}
+        {!read
+          ? <Alert kind="warn">🔒 Les cases sont verrouillées tant que les conditions n'ont pas été lues jusqu'en bas. Fais défiler le cadre des conditions (molette, doigt, ou touche « Fin » du clavier après avoir cliqué dedans) : tout se débloque tout seul.
+            <div className="row"><Button variant="ghost" onClick={() => box.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}>Aller aux conditions</Button></div></Alert>
+          : <p className="muted" role="status">✓ Conditions lues : tu peux cocher les cases.</p>}
         <fieldset className="cm-checks" disabled={!read}>
           <legend className="sr-only">Conditions à cocher</legend>
           {CHAT_CHECKS.map((c) => (
