@@ -1,15 +1,20 @@
 // Discussion : briques d'interface partagées (liste de messages, zone d'écriture, images, signalement, fenêtres).
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Button } from '../components/ui';
 import { block, chatMessage, deleteMessage, imageUrl, removeImages, report, uploadImage, type ChatMe, type Msg, type Page } from './communityApi';
 import { COMPOSER_REMINDER, IMAGE_CONFIRM, IMAGE_DELAY_MINUTES, MAX_MESSAGE, REPORT_REASONS } from './chatTerms';
 import { ImageError, prepareImage } from './imageTools';
+import { setFix, setTyping, useChatPrefs } from './chatPrefs';
+import { applySuggestions, suggest } from './correcteur';
 
+/** Heure d'envoi à la seconde près (« 12:21:35 »), avec la date si ce n'est pas aujourd'hui. */
 export const fmtTime = (iso: string): string => {
   const d = new Date(iso), now = new Date();
-  const hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  return d.toDateString() === now.toDateString() ? hm : `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${hm}`;
+  const hms = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return d.toDateString() === now.toDateString() ? hms : `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${hms}`;
 };
+/** Date et heure complètes (info-bulle) : « jeudi 3 décembre 2026 à 12:21:35 ». */
+export const fmtFull = (iso: string): string => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'medium' });
 
 /** Répète `tick` toutes les `ms` tant que l'onglet est visible ; ralentit si le serveur ne répond pas ; reprend dès le retour sur l'onglet. */
 export function usePoll(tick: () => Promise<unknown>, ms: number, deps: unknown[]): void {
@@ -154,7 +159,7 @@ export function MessageItem({ m, onReport, onDelete, onAuthor }: { m: Msg; onRep
       <header className="cm-head">
         {m.mine || !onAuthor ? <strong>{m.mine ? 'Toi' : m.author}</strong> : <button type="button" className="linklike cm-author" onClick={() => onAuthor(m.author)} title={`Écrire en privé ou bloquer ${m.author}`}>{m.author}</button>}
         {m.is_mod && <span className="cm-badge">Modération</span>}
-        <time dateTime={m.created_at} className="muted">{fmtTime(m.created_at)}</time>
+        <time dateTime={m.created_at} className="muted" title={fmtFull(m.created_at)}>{fmtTime(m.created_at)}</time>
       </header>
       {gone ? <p className="cm-hidden">🚫 Message masqué en attendant une vérification.</p> : (
         <>
@@ -189,6 +194,11 @@ export function MessageList({ listKey, load, version, onAuthor, onError, emptyTe
   const box = useRef<HTMLDivElement>(null);
   const near = useRef(true);
   const ticks = useRef(0);
+  const { dnd, typing } = useChatPrefs();
+  const calm = dnd || typing; // la personne écrit (ou a demandé le calme) : la liste ne défile plus toute seule
+  const force = useRef(false);
+  const seen = useRef(0);
+  const [unseen, setUnseen] = useState(0);
   const loadRef = useRef(load);
   loadRef.current = load;
 
@@ -206,7 +216,7 @@ export function MessageList({ listKey, load, version, onAuthor, onError, emptyTe
   useEffect(() => {
     let on = true;
     setMsgs(null); setMore(false); setErr(''); near.current = true; ticks.current = 0;
-    loadRef.current({ limit: 50 }).then((rows) => { if (on) { setMsgs(rows); setMore(rows.length >= 50); } }).catch((e) => { if (on) { setErr(chatMessage(e)); onError?.(e); } });
+    loadRef.current({ limit: 50 }).then((rows) => { if (on) { force.current = true; setMsgs(rows); setMore(rows.length >= 50); } }).catch((e) => { if (on) { setErr(chatMessage(e)); onError?.(e); } });
     return () => { on = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listKey]);
@@ -220,7 +230,7 @@ export function MessageList({ listKey, load, version, onAuthor, onError, emptyTe
     const cur = latest.current;
     if (!cur) return;
     loadRef.current({ after: cur.length ? cur[cur.length - 1].id : 0, limit: 50 }).then((rows) => {
-      if (rows.length) { near.current = true; setMsgs((old) => merge(old ?? [], rows)); }
+      if (rows.length) { near.current = true; force.current = true; setMsgs((old) => merge(old ?? [], rows)); }
     }).catch((e) => setErr(chatMessage(e)));
   }, [version]);
 
@@ -238,8 +248,16 @@ export function MessageList({ listKey, load, version, onAuthor, onError, emptyTe
 
   useLayoutEffect(() => {
     const el = box.current;
-    if (el && near.current) el.scrollTop = el.scrollHeight;
-  }, [msgs]);
+    const lastId = msgs && msgs.length ? msgs[msgs.length - 1].id : 0;
+    if (el && near.current && (force.current || !calm)) { el.scrollTop = el.scrollHeight; seen.current = lastId; setUnseen(0); }
+    else if (msgs) setUnseen(msgs.filter((m) => m.id > seen.current && !m.mine).length);
+    force.current = false;
+  }, [msgs, calm]);
+  useEffect(() => { seen.current = 0; setUnseen(0); }, [listKey]);
+  const toBottom = () => {
+    const el = box.current; if (!el) return;
+    el.scrollTop = el.scrollHeight; near.current = true; seen.current = msgs?.length ? msgs[msgs.length - 1].id : 0; setUnseen(0);
+  };
 
   const older = async () => {
     if (!msgs?.length) return;
@@ -257,13 +275,14 @@ export function MessageList({ listKey, load, version, onAuthor, onError, emptyTe
   return (
     <div className="cm-list-wrap">
       {err && <Alert kind="error">{err}</Alert>}
-      <div className="cm-list" ref={box} role="log" aria-live="polite" aria-relevant="additions" aria-label="Messages" tabIndex={0}
-        onScroll={(e) => { const el = e.currentTarget; near.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
+      <div className="cm-list" ref={box} role="log" aria-live={calm ? 'off' : 'polite'} aria-relevant="additions" aria-label="Messages" tabIndex={0}
+        onScroll={(e) => { const el = e.currentTarget; near.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; if (near.current) { seen.current = msgs?.length ? msgs[msgs.length - 1].id : 0; setUnseen(0); } }}>
         {msgs === null && !err && <p className="muted" aria-busy="true">Chargement…</p>}
         {more && <div style={{ textAlign: 'center' }}><button type="button" className="linklike" onClick={older}>Voir les messages plus anciens</button></div>}
         {msgs && msgs.length === 0 && <p className="muted cm-empty">{emptyText}</p>}
         {msgs?.map((m) => <MessageItem key={m.id} m={m} onReport={setReporting} onDelete={del} onAuthor={onAuthor} />)}
       </div>
+      {unseen > 0 && <button type="button" className="cm-new-msgs" onClick={toBottom}>↓ {unseen} nouveau{unseen > 1 ? 'x' : ''} message{unseen > 1 ? 's' : ''}</button>}
       {reporting && <ReportDialog msg={reporting} onClose={() => setReporting(null)} />}
     </div>
   );
@@ -279,6 +298,12 @@ export function Composer({ me, send, placeholder, disabledNote, allowImage = tru
   const [img, setImg] = useState<{ blob: Blob; url: string } | null>(null);
   const [ok, setOk] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const prefs = useChatPrefs();
+  const [focused, setFocused] = useState(false);
+  const writing = !disabledNote && ((focused && text.trim() !== '') || !!img);
+  useEffect(() => { setTyping(writing); }, [writing]);
+  useEffect(() => () => setTyping(false), []);
+  const fixes = useMemo(() => (prefs.fix ? suggest(text) : []), [text, prefs.fix]);
   const now = useNow(15000);
   const from = me.images_from ? new Date(me.images_from).getTime() : Infinity;
   const imagesOk = allowImage && now >= from;
@@ -324,8 +349,21 @@ export function Composer({ me, send, placeholder, disabledNote, allowImage = tru
       )}
       <label htmlFor="cm-text" className="sr-only">Ton message</label>
       <textarea id="cm-text" rows={2} maxLength={MAX_MESSAGE} value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)}
+        lang="fr" spellCheck autoCorrect="on" autoCapitalize="sentences" onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); } }} />
+      {fixes.length > 0 && (
+        <div className="cm-fix" role="status" aria-live="off">
+          <strong>Correcteur</strong>
+          {fixes.slice(0, 4).map((f) => (
+            <button type="button" className="cm-fix-b" key={`${f.start}-${f.from}`} title={f.why} onClick={() => setText(applySuggestions(text, [f]))}>
+              {/^espace/.test(f.why) ? f.why : `${f.from} → ${f.to}`}
+            </button>
+          ))}
+          {fixes.length > 1 && <button type="button" className="linklike" onClick={() => setText(applySuggestions(text, fixes))}>Tout corriger ({fixes.length})</button>}
+        </div>
+      )}
       <div className="row cm-actions">
+        <label className="cm-fix-toggle muted" title="Propose de corriger les fautes courantes ; ton texte reste sur ton appareil jusqu'à l'envoi."><input type="checkbox" checked={prefs.fix} onChange={(e) => setFix(e.target.checked)} /> Correcteur</label>
         {allowImage && (
           <>
             <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" id="cm-file" tabIndex={-1} onChange={(e) => { void pick(e.target.files?.[0]); }} />

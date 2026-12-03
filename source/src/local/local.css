@@ -177,3 +177,13 @@ mark { background: color-mix(in srgb, var(--brand) 30%, transparent); color: inh
 .cm-snap { margin: .4rem 0; padding: .5rem .75rem; border-left: 4px solid var(--brand); background: var(--bg); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cm-days { display: flex; gap: .4rem; align-items: center; }
 @media (max-width: 760px) { .cm-private { grid-template-columns: 1fr; } .cm-convos.hide-small { display: none; } .cm-msg { min-width: 60%; } }
+
+/* Discussion : confort d'écriture (ne pas déranger, correcteur, nouveaux messages) */
+.cm-dnd { display: flex; gap: .6rem; align-items: flex-start; border: 1px solid var(--line); border-radius: var(--radius); padding: .5rem .75rem; background: var(--surface); margin: .5rem 0; cursor: pointer; font-size: .92rem; }
+.cm-dnd input { margin-top: .25rem; width: 1.1rem; height: 1.1rem; flex: none; }
+.cm-list-wrap { position: relative; }
+.cm-new-msgs { position: absolute; left: 50%; bottom: .6rem; transform: translateX(-50%); border: 1px solid var(--brand); background: var(--brand); color: var(--brand-ink); border-radius: 999px; padding: .3rem .9rem; font-weight: 600; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+.cm-fix { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; font-size: .9rem; border: 1px dashed var(--brand); border-radius: 12px; padding: .35rem .6rem; background: var(--surface); }
+.cm-fix-b { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: .15rem .7rem; cursor: pointer; font: inherit; }
+.cm-fix-b:hover, .cm-fix-b:focus-visible { border-color: var(--brand); outline: 2px solid var(--focus); outline-offset: 1px; }
+.cm-fix-toggle { display: inline-flex; gap: .35rem; align-items: center; font-size: .88rem; cursor: pointer; }

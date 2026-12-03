@@ -5,6 +5,7 @@ import { Link, navigate, usePath } from '../lib/router';
 import { CHAT_CHECKS, CHAT_CONTACT, CHAT_TERMS, CHAT_TERMS_INTRO, CHAT_TERMS_VERSION, PSEUDO_HINT, validPseudo } from './chatTerms';
 import * as api from './communityApi';
 import { ModerationTab } from './communityMod';
+import { setDnd, useChatPrefs } from './chatPrefs';
 import { Composer, ConfirmButton, Dialog, MessageList, fmtTime, usePoll } from './communityUi';
 
 export function TermsText() {
@@ -202,6 +203,7 @@ function Thread({ me, conv, id, refresh }: { me: api.ChatMe; conv: api.DmItem | 
 function Private({ me, sub, onUnread }: { me: api.ChatMe; sub: string; onUnread: (n: number) => void }) {
   const [list, setList] = useState<api.DmItem[] | null>(null);
   const [err, setErr] = useState('');
+  const { dnd } = useChatPrefs();
   const m = /^\/discussion\/prive\/(\d+)/.exec(sub);
   const id = m ? Number(m[1]) : null;
   const refresh = useCallback(async () => {
@@ -220,7 +222,7 @@ function Private({ me, sub, onUnread }: { me: api.ChatMe; sub: string; onUnread:
               {list.map((c) => (
                 <li key={c.id}>
                   <Link to={`/discussion/prive/${c.id}`} className={`cm-convo${c.id === id ? ' on' : ''}`} aria-current={c.id === id ? 'page' : undefined}>
-                    <span className="cm-convo-top"><strong>{c.other}</strong>{c.unread > 0 && <span className="cm-unread" aria-label={`${c.unread} non lu${c.unread > 1 ? 's' : ''}`}>{c.unread}</span>}</span>
+                    <span className="cm-convo-top"><strong>{c.other}</strong>{c.unread > 0 && !dnd && <span className="cm-unread" aria-label={`${c.unread} non lu${c.unread > 1 ? 's' : ''}`}>{c.unread}</span>}</span>
                     {statusOf(c) && <span className="cm-status">{statusOf(c)}</span>}
                     <span className="muted cm-preview">{c.preview ?? ''}</span>
                     <time className="muted" dateTime={c.last_at}>{fmtTime(c.last_at)}</time>
@@ -276,16 +278,18 @@ function Shell({ me, reload }: { me: api.ChatMe; reload: () => void }) {
   const path = usePath();
   const sub = path.replace(/\/+$/, '');
   const [unread, setUnread] = useState(0);
+  const { dnd } = useChatPrefs();
   const onUnread = useCallback((n: number) => setUnread(n), []);
   usePoll(async () => { onUnread((await api.dmList()).reduce((a, x) => a + x.unread, 0)); }, 20000, [onUnread]);
   useEffect(() => { api.dmList().then((l) => onUnread(l.reduce((a, x) => a + x.unread, 0))).catch(() => undefined); }, [onUnread]);
   const tab = sub.startsWith('/discussion/prive') ? 'prive' : sub.startsWith('/discussion/reglages') ? 'reglages' : sub.startsWith('/discussion/moderation') && me.is_mod ? 'moderation' : 'salons';
-  const tabs: [string, string, string][] = [['salons', '/discussion', 'Salons'], ['prive', '/discussion/prive', unread > 0 ? `Messages privés (${unread})` : 'Messages privés'], ['reglages', '/discussion/reglages', 'Mes réglages']];
+  const tabs: [string, string, string][] = [['salons', '/discussion', 'Salons'], ['prive', '/discussion/prive', unread > 0 && !dnd ? `Messages privés (${unread})` : 'Messages privés'], ['reglages', '/discussion/reglages', 'Mes réglages']];
   if (me.is_mod) tabs.push(['moderation', '/discussion/moderation', 'Modération']);
   return (
     <div className="stack">
       <h1>Discussion</h1>
       <p className="muted">Tu écris sous le pseudo <strong>{me.pseudo}</strong>. En cas de détresse ou de danger : <strong>3114</strong> (24 h/24, gratuit) ou <strong>112</strong>. Ici, personne n'est soignant.</p>
+      <label className="cm-dnd"><input type="checkbox" checked={dnd} onChange={(e) => setDnd(e.target.checked)} /> <span><strong>Ne pas déranger</strong> <span className="muted">— masque les compteurs de messages non lus, ne fait jamais défiler la conversation et n'annonce rien aux lecteurs d'écran. Tu continues de recevoir les messages ; ce réglage reste sur ton appareil et les autres membres ne le voient pas.</span></span></label>
       <nav className="tabs" aria-label="Discussion">{tabs.map(([k, to, label]) => <Link key={k} to={to} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined}>{label}</Link>)}</nav>
       {tab === 'salons' ? <Salons me={me} sub={sub} /> : tab === 'prive' ? <Private me={me} sub={sub} onUnread={onUnread} /> : tab === 'reglages' ? <ChatSettings me={me} onLeft={reload} /> : <ModerationTab />}
     </div>

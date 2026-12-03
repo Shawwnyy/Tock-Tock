@@ -42,6 +42,11 @@ DISCUSSION ENTRE MEMBRES (salons, messages privés, images) : À INSTALLER UNE F
   harcèlement, contenus sexuels ou violents, mineurs : interdits) ; case de charte à cocher avant CHAQUE image ;
   signalement (masquage automatique à 3 signalements de membres inscrits depuis 1 jour, ou 1 de modérateur, ou « mineur
   en danger ») ; blocage ; suspension ; quitter la discussion (efface tout) ; limites de débit anti-spam.
+  Confort : heure d'envoi à la seconde près (date complète au survol) ; « Ne pas déranger » (masque les compteurs
+  et les annonces, la liste ne défile pas toute seule ; réglage gardé sur l'appareil, invisible des autres) ; la liste
+  ne bouge jamais pendant qu'on écrit (un bouton « nouveau message » apparaît) ; correcteur d'aide à l'écriture sur
+  l'appareil (fautes courantes, accents, abréviations, apostrophes : il PROPOSE, tu cliques) en plus du
+  correcteur du navigateur. Ce n'est pas un correcteur complet.
   Hypothèses prises (modifiables dans le SQL) : 15 ans minimum (déclaratif), images possibles 10 minutes après
   l'acceptation, 4 messages / 20 s, 10 images / heure, 5 demandes privées / 24 h.
   LIMITES HONNÊTES : AUCUNE analyse automatique des images ni des textes (un contenu interdit peut être vu avant
