@@ -3,7 +3,7 @@
 // - renouvelés automatiquement avant expiration ; effacés à la déconnexion (et révoqués côté serveur) ;
 // - si le serveur refuse le renouvellement (session terminée, révoquée), on se déconnecte proprement et on le dit.
 import { useSyncExternalStore } from 'react';
-import { authServer, refreshSession, signOutServer, type SessionData } from './gotrue';
+import { accountStatus, authServer, refreshSession, signOutServer, type SessionData } from './gotrue';
 import { setNotice } from './notice';
 import { getState, update } from './store';
 
@@ -54,6 +54,21 @@ export async function getAccessToken(f: typeof fetch = fetch, force = false): Pr
     })().finally(() => { inflight = null; });
   }
   return inflight;
+}
+
+export const ACCOUNT_GONE = 'Ton compte n\'existe plus sur le serveur (il a été supprimé). Reconnecte-toi avec un nouveau code : un nouveau compte sera créé. Tes bilans sont toujours sur cet appareil.';
+let verifiedAt = 0;
+/** Vérifie (au plus une fois toutes les 5 minutes) que le compte connecté existe encore. Faux = session terminée et personne prévenue ; vrai = tout va bien ou on ne sait pas (hors ligne…). */
+export async function verifyAccount(force = false, f: typeof fetch = fetch): Promise<boolean> {
+  const s = session;
+  if (!s || !authServer) return true;
+  if (!force && Date.now() - verifiedAt < 5 * 60_000) return true;
+  const token = await getAccessToken(f);
+  if (!token) return !!session; // session terminée pendant le renouvellement : déjà signalée
+  const st = await accountStatus(authServer, token, f);
+  if (st === 'gone') { endSession(ACCOUNT_GONE); return false; }
+  if (st === 'ok') verifiedAt = Date.now();
+  return true;
 }
 
 /** Session terminée côté serveur : on efface tout ce qui rend « membre » et on prévient. */

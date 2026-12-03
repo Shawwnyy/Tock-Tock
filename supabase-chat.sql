@@ -245,6 +245,7 @@ declare
   b  public.chat_bans;
 begin
   if me is null then raise exception 'chat:not_connected'; end if;
+  if not exists (select 1 from auth.users where id = me) then raise exception 'chat:session_gone'; end if;
   select * into p from public.chat_profiles where user_id = me;
   select * into b from public.chat_bans where user_id = me and banned_until > now();
   return jsonb_build_object(
@@ -272,6 +273,7 @@ declare
   v  text := btrim(coalesce(p_pseudo, ''));
 begin
   if me is null then raise exception 'chat:not_connected'; end if;
+  if not exists (select 1 from auth.users where id = me) then raise exception 'chat:session_gone'; end if;
   if p_version is distinct from public.chat_terms_version() then raise exception 'chat:terms_stale'; end if;
   if p_confirm is not true then raise exception 'chat:terms_required'; end if;
   if exists (select 1 from public.chat_profiles where user_id = me) then

@@ -36,6 +36,10 @@ DISCUSSION ENTRE MEMBRES (salons, messages privés, images) : À INSTALLER UNE F
      CHAT_CONTACT (vide par défaut), puis reconstruire. Si tu modifies le TEXTE des conditions, change aussi
      CHAT_TERMS_VERSION ET la fonction chat_terms_version() dans le SQL (même valeur) : tout le monde devra les
      accepter de nouveau. Un test automatique vérifie que les deux valeurs sont identiques.
+  4. Si tu SUPPRIMES des comptes dans Supabase (Authentication > Users) pendant qu'un navigateur est encore connecté avec ce
+     compte, le site le détecte : il affiche « Ton compte n'existe plus sur le serveur », déconnecte cet appareil, et il suffit
+     de se reconnecter avec un nouveau code (un nouveau compte est alors créé). Le SQL le vérifie aussi (erreur « session_gone »).
+     En cas d'autre panne du serveur, le message affiche un « détail technique » (code HTTP et message) à me transmettre.
   Ce qui existe : 5 salons ; messages privés qui commencent par une DEMANDE à accepter (aucune image avant) ;
   images (JPEG/PNG/WebP, recompressées sur l'appareil : la position GPS et les infos de l'appareil sont retirées) ;
   conditions à lire jusqu'en bas puis 4 cases à cocher avant le premier message (haine, racisme, sexisme,

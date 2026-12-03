@@ -6,6 +6,7 @@ import { CHAT_CHECKS, CHAT_CONTACT, CHAT_TERMS, CHAT_TERMS_INTRO, CHAT_TERMS_VER
 import * as api from './communityApi';
 import { ModerationTab } from './communityMod';
 import { setDnd, useChatPrefs } from './chatPrefs';
+import { verifyAccount } from './session';
 import { Composer, ConfirmButton, Dialog, MessageList, fmtTime, usePoll } from './communityUi';
 
 export function TermsText() {
@@ -315,7 +316,7 @@ function Shell({ me, reload }: { me: api.ChatMe; reload: () => void }) {
 export function CommunityPage() {
   const [st, setSt] = useState<{ k: 'loading' } | { k: 'error'; e: unknown } | { k: 'ok'; me: api.ChatMe }>({ k: 'loading' });
   const load = useCallback(async () => {
-    try { setSt({ k: 'ok', me: await api.me() }); } catch (e) { setSt({ k: 'error', e }); }
+    try { if (!(await verifyAccount())) return; setSt({ k: 'ok', me: await api.me() }); } catch (e) { setSt({ k: 'error', e }); }
   }, []);
   useEffect(() => { void load(); return () => api.clearImageCache(); }, [load]);
   if (st.k === 'loading') return <div className="stack"><h1>Discussion</h1><Loading /></div>;

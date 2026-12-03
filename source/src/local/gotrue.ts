@@ -79,6 +79,21 @@ export async function refreshSession(srv: AuthServer, refreshToken: string, f: F
   } catch { return { ok: false, fatal: false }; }
 }
 
+/** Le compte du jeton existe-t-il encore sur le serveur ? « gone » seulement si le serveur le dit clairement (compte supprimé, jeton resté valide) ;
+ *  « unknown » pour tout le reste (hors ligne, panne, jeton expiré) : dans le doute on ne déconnecte personne. */
+export async function accountStatus(srv: AuthServer, accessToken: string, f: Fetch = fetch): Promise<'ok' | 'gone' | 'unknown'> {
+  try {
+    const res = await f(`${srv.url.replace(/\/$/, '')}/auth/v1/user`, { method: 'GET', headers: { apikey: srv.key, Authorization: `Bearer ${accessToken}` }, credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (res.ok) return 'ok';
+    if (res.status === 403 || res.status === 404) {
+      let b: { error_code?: string; msg?: string; message?: string } = {};
+      try { b = (await res.json()) as typeof b; } catch { /* corps vide */ }
+      if (/user_not_found|sub claim in jwt does not exist|user not found/i.test(`${b.error_code ?? ''} ${b.msg ?? b.message ?? ''}`)) return 'gone';
+    }
+    return 'unknown';
+  } catch { return 'unknown'; }
+}
+
 /** Révoque CETTE session sur le serveur (les autres appareils restent connectés). Échec sans importance : la session locale est déjà effacée. */
 export async function signOutServer(srv: AuthServer, accessToken: string, f: Fetch = fetch): Promise<void> {
   try {

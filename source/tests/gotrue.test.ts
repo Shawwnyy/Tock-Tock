@@ -1,6 +1,6 @@
 // Client d'authentification de la version locale : requêtes envoyées, erreurs traduites, jamais de jeton conservé.
 import { describe, expect, test } from 'bun:test';
-import { confirmLinkToken, parseAuthHash, sendCode, verifyCode } from '../src/local/gotrue.ts';
+import { accountStatus, confirmLinkToken, parseAuthHash, sendCode, verifyCode } from '../src/local/gotrue.ts';
 import { PRINCIPLES, RULE_SECTIONS, RULES_VERSION, rulesAsText } from '../src/local/rules.ts';
 
 const srv = { url: 'https://abcd.supabase.co/', key: 'public-anon-key' };
@@ -52,6 +52,24 @@ describe('vérification du code', () => {
   test('code faux ou expiré : refus générique', async () => {
     const r = await verifyCode(srv, 'email', 'a@b.fr', '000000', fakeFetch(403, { code: 403, error_code: 'otp_expired', msg: 'Token has expired or is invalid' }));
     expect(r).toEqual({ ok: false, message: expect.stringContaining('incorrect ou expiré') });
+  });
+});
+
+describe('le compte existe-t-il encore ?', () => {
+  test('compte présent : ok, avec le jeton et la clé publique', async () => {
+    const calls: Call[] = [];
+    expect(await accountStatus(srv, 'tok', fakeFetch(200, { id: 'x' }, calls))).toBe('ok');
+    expect(calls[0].url).toBe('https://abcd.supabase.co/auth/v1/user');
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe('Bearer tok');
+  });
+  test('compte supprimé (403 user_not_found, ou message du serveur) : gone', async () => {
+    expect(await accountStatus(srv, 't', fakeFetch(403, { code: 403, error_code: 'user_not_found', msg: 'User from sub claim in JWT does not exist' }))).toBe('gone');
+    expect(await accountStatus(srv, 't', fakeFetch(403, { msg: 'User from sub claim in JWT does not exist' }))).toBe('gone');
+    expect(await accountStatus(srv, 't', fakeFetch(404, { error_code: 'user_not_found' }))).toBe('gone');
+  });
+  test('tout le reste (panne, limitation, jeton expiré, 403 sans rapport, réseau coupé) : unknown, personne n\'est déconnecté', async () => {
+    for (const [st, b] of [[500, { msg: 'boom' }], [429, {}], [401, { msg: 'invalid JWT' }], [403, { error_code: 'forbidden', msg: 'nope' }], [503, null]] as [number, unknown][]) expect(await accountStatus(srv, 't', fakeFetch(st, b))).toBe('unknown');
+    expect(await accountStatus(srv, 't', (async () => { throw new TypeError('offline'); }) as unknown as typeof fetch)).toBe('unknown');
   });
 });
 

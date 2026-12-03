@@ -124,6 +124,7 @@ export const reasonLabel = (id: string): string => REPORT_REASONS.find((r) => r.
 /** Codes d'erreur du serveur (« chat:… ») -> phrases claires. */
 export const CHAT_ERRORS: Record<string, string> = {
   not_connected: 'Connecte-toi pour utiliser la discussion.',
+  session_gone: 'Ton compte n\'existe plus sur le serveur : reconnecte-toi avec un nouveau code.',
   no_profile: 'Accepte d\'abord les conditions de la discussion.',
   terms_outdated: 'Les conditions ont changé : accepte-les de nouveau pour continuer.',
   terms_stale: 'Cette page est périmée : recharge-la pour voir les conditions à jour.',

@@ -1,7 +1,7 @@
 // Discussion entre membres : appels au serveur (fonctions « chat_… » de supabase-chat.sql) et au stockage des images.
 // Aucune clé secrète ici : seule la clé publique et le jeton de la personne connectée sont envoyés ; ce sont les règles du serveur qui protègent.
-import { authServer } from './gotrue';
-import { getAccessToken, getSession } from './session';
+import { accountStatus, authServer } from './gotrue';
+import { ACCOUNT_GONE, endSession, getAccessToken, getSession } from './session';
 import { CHAT_ERRORS } from './chatTerms';
 
 export type ChatErrorKind = 'chat' | 'network' | 'not_installed' | 'auth' | 'server' | 'upload';
@@ -39,9 +39,9 @@ export function chatMessage(e: unknown): string {
     if (e.kind === 'chat') return CHAT_ERRORS[e.code] ?? 'Cette action n\'a pas pu être faite.';
     if (e.kind === 'network') return 'Impossible de joindre le serveur : vérifie ta connexion.';
     if (e.kind === 'not_installed') return 'La discussion n\'est pas encore installée sur le serveur : la personne qui gère le service doit exécuter le fichier supabase-chat.sql.';
-    if (e.kind === 'auth') return 'Ta session est terminée : reconnecte-toi avec un nouveau code.';
+    if (e.kind === 'auth') return e.code === 'session_gone' ? ACCOUNT_GONE : 'Ta session est terminée : reconnecte-toi avec un nouveau code.';
     if (e.kind === 'upload') return e.message;
-    return 'Le serveur a rencontré un problème : réessaie dans un moment.';
+    return `Le serveur a rencontré un problème : réessaie dans un moment.${e.message.startsWith('HTTP ') ? ` (Détail technique : ${e.message})` : ''}`;
   }
   return 'Une erreur est survenue : réessaie.';
 }
@@ -60,10 +60,20 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}, retried = 
   let body: { message?: string; code?: string } = {};
   try { body = await res.json(); } catch { /* corps vide */ }
   const m = /^chat:(\w+)/.exec(body.message ?? '');
+  if (m && m[1] === 'session_gone') return gone();
   if (m) return Promise.reject(new ChatError('chat', m[1], body.message ?? ''));
+  // Clé étrangère refusée : le plus souvent le compte a été supprimé alors que le jeton restait valable. On vérifie auprès du serveur avant de déconnecter.
+  if (body.code === '23503' && authServer && (await accountStatus(authServer, headers.Authorization.replace(/^Bearer /, ''))) === 'gone') return gone();
   if (res.status === 404 || body.code === 'PGRST202') throw new ChatError('not_installed', 'not_installed', 'Fonction absente.');
   if (res.status === 401) throw new ChatError('auth', 'auth', 'Session refusée.');
-  throw new ChatError('server', String(res.status), `Erreur ${res.status}`);
+  const detail = [`HTTP ${res.status}`, body.code, body.message].filter(Boolean).join(' · ').slice(0, 220);
+  throw new ChatError('server', String(res.status), detail);
+}
+
+/** Le compte n'existe plus : on met fin à la session (l'appli affiche alors l'écran de connexion avec l'explication). */
+function gone(): never {
+  endSession(ACCOUNT_GONE);
+  throw new ChatError('auth', 'session_gone', ACCOUNT_GONE);
 }
 
 // --- Compte de chat ---------------------------------------------------------
