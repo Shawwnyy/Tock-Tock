@@ -46,7 +46,7 @@ function Onboarding() {
           <li>Tes données sont stockées uniquement dans ce navigateur. <strong>Fais des sauvegardes PDF</strong> (Réglages) : vider les données du navigateur les efface.</li>
           <li>Les moyennes ne comptent jamais une question vide comme zéro ; les chroniques n'inventent rien.</li>
           <li>Les objectifs, les séries et les petites victoires n'ont ni pénalité ni classement : un objectif non atteint n'est pas un échec.</li>
-          <li>Un code de connexion (e-mail ou SMS) est toujours envoyé et vérifié par un serveur : l'application ne l'affiche ni ne le simule, et personne ne te le demandera jamais.</li>
+          <li>Un code de connexion (reçu par e-mail) est toujours envoyé et vérifié par un serveur : l'application ne l'affiche ni ne le simule, et personne ne te le demandera jamais.</li>
           <li>Tu peux tout exporter (PDF, CSV) et tout supprimer à tout moment.</li>
           <li>Si tu vas très mal, parle à quelqu'un : l'onglet « Aide » liste des services d'écoute. En danger immédiat, appelle les urgences (112 en Europe).</li>
         </ul>
