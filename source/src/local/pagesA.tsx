@@ -3,7 +3,7 @@ import type { Answer, Chronicle } from '../../supabase/functions/_shared/types.t
 import { addDays, aggregatePeriods, buildDailySeries, computeCheckinStats, explainAverage, formatScore, indicatorSeries, periodGeneralAverage, rangeFor, toEpochDay, type RangePreset } from '../../supabase/functions/_shared/stats.ts';
 import { SECTION_LABELS, SECTION_ORDER, chronicleToText, formatDateFr } from '../../supabase/functions/_shared/chronicle.ts';
 import { Alert, Button, Card, Field } from '../components/ui';
-import { LineChart, seriesToPoints } from '../components/Chart';
+import { LineChart, dayMonth, seriesToPoints } from '../components/Chart';
 import { MdLite } from '../components/MdLite';
 import { BODY_ZONES, TAGS } from './data';
 import { MemberOnly } from './member';
@@ -234,7 +234,7 @@ function Curves({ s }: { s: Store }) {
   let points = seriesToPoints(series, (p) => p.general);
   let title = 'Moyenne générale';
   if (which.startsWith('cat:')) { const id = which.slice(4); points = seriesToPoints(series, (p) => p.categories[id] ?? null); title = cats.find((c) => c.id === id)?.name ?? ''; }
-  if (which.startsWith('ind:')) { const id = which.slice(4); points = indicatorSeries(list, id, from, to).map((p) => ({ label: p.date.slice(5).replace('-', '/'), value: p.value })); title = inds.find((i) => i.id === id)?.name ?? ''; }
+  if (which.startsWith('ind:')) { const id = which.slice(4); points = indicatorSeries(list, id, from, to).map((p) => ({ label: dayMonth(p.date), value: p.value })); title = inds.find((i) => i.id === id)?.name ?? ''; }
   return (
     <>
       <div className="row">

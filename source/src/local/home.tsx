@@ -12,6 +12,7 @@ import { weekCount } from './exercises';
 import { MemberInvite } from './member';
 import { useMember } from './session';
 import { checkinsSorted, streaks, today, useStore, type Store } from './store';
+import { LineChart } from './charts';
 
 const TIPS = [
   'Un petit pas aujourd\'hui vaut mieux qu\'un grand plan demain.', 'Boire un verre d\'eau et ouvrir une fenêtre : deux gestes simples qui aident à se poser.',
@@ -30,20 +31,6 @@ function hourIn(tz: string): number {
 }
 
 export function greeting(h: number): string { return h >= 5 && h < 12 ? 'Bonjour' : h >= 12 && h < 18 ? 'Bon après-midi' : 'Bonsoir'; }
-
-function Spark({ values }: { values: (number | null)[] }) {
-  const W = 280, H = 56, P = 4;
-  const x = (i: number) => P + (i * (W - 2 * P)) / Math.max(values.length - 1, 1);
-  const y = (v: number) => H - P - (v / 10) * (H - 2 * P);
-  const segs: string[] = []; let cur: string[] = [];
-  values.forEach((v, i) => { if (v === null) { if (cur.length) segs.push(cur.join(' ')); cur = []; } else cur.push(`${x(i).toFixed(1)},${y(v).toFixed(1)}`); });
-  if (cur.length) segs.push(cur.join(' '));
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label="Moyenne générale des 14 derniers jours ; les jours sans bilan sont des vides">
-      {segs.map((p, i) => (p.includes(' ') ? <polyline key={i} points={p} fill="none" stroke="currentColor" strokeWidth="2" /> : <circle key={i} cx={p.split(',')[0]} cy={p.split(',')[1]} r="2.5" fill="currentColor" />))}
-    </svg>
-  );
-}
 
 function idea(s: Store, t: string, todayGeneral: number | null) {
   if (todayGeneral !== null && todayGeneral < 4) return { title: 'Une respiration pour te poser', text: 'La journée semble difficile. Trois minutes de respiration lente peuvent aider. Si tu te sens mal, l\'onglet « Aide » liste des personnes à qui parler.', to: '/bien-etre', cta: 'Respirer' };
@@ -94,7 +81,7 @@ export function Home() {
       </div>
 
       <Card title="Ces 14 derniers jours">
-        {series14.some((p) => p.general !== null) ? <><Spark values={series14.map((p) => p.general)} /><p className="muted">Un vide = un jour sans bilan (jamais un zéro).</p></> : <p className="muted">Pas encore de données : ta courbe apparaîtra après ton premier bilan.</p>}
+        {series14.some((p) => p.general !== null) ? <LineChart dates={series14.map((p) => p.date)} values={series14.map((p) => p.general)} label="Moyenne générale des 14 derniers jours" /> : <p className="muted">Pas encore de données : ta courbe apparaîtra après ton premier bilan.</p>}
       </Card>
 
       <Card title={id.title}><p>{id.text}</p><Link to={id.to} className="btn btn-ghost">{id.cta}</Link></Card>

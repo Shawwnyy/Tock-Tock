@@ -187,3 +187,14 @@ mark { background: color-mix(in srgb, var(--brand) 30%, transparent); color: inh
 .cm-fix-b { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: .15rem .7rem; cursor: pointer; font: inherit; }
 .cm-fix-b:hover, .cm-fix-b:focus-visible { border-color: var(--brand); outline: 2px solid var(--focus); outline-offset: 1px; }
 .cm-fix-toggle { display: inline-flex; gap: .35rem; align-items: center; font-size: .88rem; cursor: pointer; }
+
+/* Finitions : tactile et accessibilité */
+/* L'étiquette cachée « réservé aux membres » des liens du menu ne doit pas élargir la page (défilement horizontal du téléphone pour les visiteurs). */
+.topbar nav a { position: relative; }
+input[type=checkbox], input[type=radio] { width: 1.15rem; height: 1.15rem; accent-color: var(--brand); flex: none; }
+@media (max-width: 640px), (pointer: coarse) {
+  .brand, .hpill, .topbar nav a { display: inline-flex; align-items: center; min-height: 40px; }
+  .hpill { padding: .25rem .8rem; }
+  .skip:focus { min-height: 40px; }
+  .foot a { display: inline-block; padding: .5rem .3rem; }
+}

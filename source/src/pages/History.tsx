@@ -3,7 +3,7 @@ import { callFunction, db } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { todayIn } from '../lib/format';
 import { Alert, Button, Card, Loading, useAction, useAsync } from '../components/ui';
-import { LineChart, seriesToPoints } from '../components/Chart';
+import { LineChart, dayMonth, seriesToPoints } from '../components/Chart';
 import { aggregatePeriods, buildDailySeries, formatScore, indicatorSeries, periodGeneralAverage, rangeFor, addDays } from '../../supabase/functions/_shared/stats.ts';
 import { chronicleToText, formatDateFr, SECTION_LABELS, SECTION_ORDER } from '../../supabase/functions/_shared/chronicle.ts';
 import type { Checkin, ChronicleSections } from '../../supabase/functions/_shared/types.ts';
@@ -35,7 +35,7 @@ export function History() {
     const inds = new Map<string, string>();
     for (const c of data) for (const a of c.answers) if (a.snapshot.indicator_id && a.snapshot.response_type === 'scale') inds.set(a.snapshot.indicator_id, a.snapshot.name);
     let points: { label: string; value: number | null }[];
-    if (focus.startsWith('ind:')) points = indicatorSeries(data, focus.slice(4), range.from, range.to).map((p) => ({ label: p.date.slice(5).replace('-', '/'), value: p.value }));
+    if (focus.startsWith('ind:')) points = indicatorSeries(data, focus.slice(4), range.from, range.to).map((p) => ({ label: dayMonth(p.date), value: p.value }));
     else {
       const pick = focus.startsWith('cat:') ? (p: (typeof series)[number]) => p.categories[focus.slice(4)] ?? null : (p: (typeof series)[number]) => p.general;
       if (by === 'day') points = seriesToPoints(series, pick);
@@ -45,7 +45,7 @@ export function History() {
       }
     }
     const pain = data.some((c) => c.pain_score !== null && c.pain_score !== undefined)
-      ? series.map((s) => ({ label: s.date.slice(5).replace('-', '/'), value: (data.find((c) => c.checkin_date === s.date)?.pain_score as number | null | undefined) ?? null }))
+      ? series.map((s) => ({ label: dayMonth(s.date), value: (data.find((c) => c.checkin_date === s.date)?.pain_score as number | null | undefined) ?? null }))
       : null;
     return { series, cats: [...cats], inds: [...inds], points, pain, avg: periodGeneralAverage(series) };
   }, [data, range.from, range.to, focus, by, tooLong]);
