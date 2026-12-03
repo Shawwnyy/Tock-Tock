@@ -42,6 +42,8 @@ export interface Settings {
   account: { kind: 'email' | 'phone'; masked: string; verified_at: string } | null;
   /** Taille du texte (réglage de membre). */
   fontScale: 'normal' | 'large' | 'xlarge';
+  /** Couleur d'accent de l'appli (réglage de membre) : teinte unique, contrastes vérifiés en clair et en sombre. */
+  accent: 'bleu' | 'violet' | 'sarcelle' | 'orange' | 'rose';
   /** Sauvegarde en ligne : activée uniquement par un geste explicite de la personne (consentement daté). */
   cloud_sync: boolean; cloud_consent_at: string | null;
   /** Rappel quotidien (propre à cet appareil : jamais synchronisé). */
@@ -75,7 +77,7 @@ export function uid(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function seed(): Store {
+export function seed(): Store {
   const tz = browserTimezone();
   const categories: Category[] = CATEGORIES.map((c) => ({ id: uid(), name: c.label, sort_order: c.order, template_key: c.key }));
   const indicators: Indicator[] = INDICATORS.map((t) => ({
@@ -89,7 +91,7 @@ function seed(): Store {
       name: '', theme: 'auto', country: countryFromTimezone(tz), timezone: tz, onboarded: false, rules_accepted_version: null, rules_accepted_at: null, quickMode: false, lastBackupAt: null, supportEmail: '',
       chronicle_auto: true, includeNotes: true, includeGoals: true, includePain: false, includeHistory: true, pdfSensitive: false,
       pinHash: null, pinSalt: null, welcome_done: false, account: null, handle: randomHandle(),
-      fontScale: 'normal', cloud_sync: false, cloud_consent_at: null, reminder: { enabled: false, time: '20:00' },
+      fontScale: 'normal', accent: 'bleu', cloud_sync: false, cloud_consent_at: null, reminder: { enabled: false, time: '20:00' },
     },
   };
 }

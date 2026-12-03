@@ -10,7 +10,7 @@ import { getState, normalizeStore, replaceAll, subscribeStore, update, type Sett
 // ---------------------------------------------------------------------------
 // Contenu envoyé
 // ---------------------------------------------------------------------------
-const SYNCED_SETTINGS = ['name', 'theme', 'country', 'timezone', 'quickMode', 'chronicle_auto', 'includeNotes', 'includeGoals', 'includePain', 'includeHistory', 'pdfSensitive', 'fontScale'] as const;
+const SYNCED_SETTINGS = ['name', 'theme', 'country', 'timezone', 'quickMode', 'chronicle_auto', 'includeNotes', 'includeGoals', 'includePain', 'includeHistory', 'pdfSensitive', 'fontScale', 'accent'] as const;
 
 export interface CloudData {
   app: 'tock-tock'; format: 1;

@@ -8,21 +8,22 @@ import { Link, usePath } from '../lib/router';
 import { downloadBackupPdf } from './backup';
 import { cloudSummary, deleteAccount, deleteCloudData, describeCloudError, disableCloud, enableCloud, syncNow, useCloudStatus } from './cloud';
 import { authServer } from './gotrue';
+import { Analyses, Badges } from './analyses';
 import { MemberGate } from './member';
 import { signOut, useSession } from './session';
 import { checkinsSorted, downloadBlob, getState, streaks, today, update, useStore, type Store } from './store';
 
-const NAV: [string, string][] = [['/espace', 'Accueil'], ['/espace/tableau', 'Tableau de bord'], ['/espace/profil', 'Profil et préférences'], ['/espace/rappels', 'Rappels'], ['/espace/sauvegarde', 'Sauvegarde']];
+const NAV: [string, string][] = [['/espace', 'Accueil'], ['/espace/tableau', 'Tableau de bord'], ['/espace/analyses', 'Analyses'], ['/espace/badges', 'Badges'], ['/espace/profil', 'Profil et préférences'], ['/espace/rappels', 'Rappels'], ['/espace/sauvegarde', 'Sauvegarde']];
 
 export function Espace() {
   const path = usePath();
   const sub = path.replace(/\/+$/, '');
   return (
-    <MemberGate title="Mon espace" what="Mon espace regroupe le tableau de bord, le profil et les préférences, les rappels et la sauvegarde en ligne.">
+    <MemberGate title="Mon espace" what="Mon espace regroupe le tableau de bord, les analyses en graphiques, les badges, le profil et les préférences, les rappels et la sauvegarde en ligne.">
       <div className="stack">
         <h1>Mon espace</h1>
         <nav className="tabs" aria-label="Mon espace">{NAV.map(([to, label]) => <Link key={to} to={to} className={sub === to ? 'on' : ''} aria-current={sub === to ? 'page' : undefined}>{label}</Link>)}</nav>
-        {sub === '/espace/tableau' ? <Dashboard /> : sub === '/espace/profil' ? <Profile /> : sub === '/espace/rappels' ? <Reminders /> : sub === '/espace/sauvegarde' ? <Backup /> : <Hub />}
+        {sub === '/espace/tableau' ? <Dashboard /> : sub === '/espace/analyses' ? <Analyses /> : sub === '/espace/badges' ? <Badges /> : sub === '/espace/profil' ? <Profile /> : sub === '/espace/rappels' ? <Reminders /> : sub === '/espace/sauvegarde' ? <Backup /> : <Hub />}
       </div>
     </MemberGate>
   );
@@ -38,7 +39,9 @@ function Hub() {
       <p className="lead">{a ? `Connecté avec ${a.masked}.` : 'Connecté.'} Voici tes outils de membre.</p>
       <div className="tiles">
         <Card title="Tableau de bord"><p>Tes semaines et tes mois en un coup d'œil : moyennes, évolution, séries, objectifs.</p><Link to="/espace/tableau" className="btn btn-primary">Ouvrir</Link></Card>
-        <Card title="Profil et préférences"><p>Ton nom, le thème, la taille du texte, le fuseau horaire, ta déconnexion.</p><Link to="/espace/profil" className="btn btn-primary">Ouvrir</Link></Card>
+        <Card title="Analyses"><p>Des graphiques sur tes bilans : évolution, année en un coup d'œil, jours de la semaine, ce qui va ensemble, récap de ta semaine.</p><Link to="/espace/analyses" className="btn btn-primary">Ouvrir</Link></Card>
+        <Card title="Badges"><p>Des repères de régularité : premier bilan, séries, exercices, objectifs. Visibles par toi seul.</p><Link to="/espace/badges" className="btn btn-primary">Ouvrir</Link></Card>
+        <Card title="Profil et préférences"><p>Ton nom, le thème, la couleur, la taille du texte, le fuseau horaire, ta déconnexion.</p><Link to="/espace/profil" className="btn btn-primary">Ouvrir</Link></Card>
         <Card title="Rappels"><p>Un rappel quotidien pour ton bilan, dans le navigateur ou dans ton agenda.</p><Link to="/espace/rappels" className="btn btn-primary">Ouvrir</Link></Card>
         <Card title="Sauvegarde"><p>{s.settings.cloud_sync ? (cloud.state === 'ok' ? 'La sauvegarde en ligne est à jour.' : 'La sauvegarde en ligne est activée.') : 'La sauvegarde en ligne est désactivée : tes bilans ne quittent pas cet appareil.'}</p><Link to="/espace/sauvegarde" className="btn btn-primary">Ouvrir</Link></Card>
       </div>
@@ -165,6 +168,7 @@ function Profile() {
         <Field label="Prénom ou pseudonyme" id="pf-name"><input id="pf-name" value={s.settings.name} maxLength={40} onChange={(e) => set({ name: e.target.value })} /></Field>
         <div className="row">
           <Field label="Thème" id="pf-theme"><select id="pf-theme" value={s.settings.theme} onChange={(e) => set({ theme: e.target.value as Store['settings']['theme'] })}><option value="auto">Automatique</option><option value="light">Clair</option><option value="dark">Sombre</option></select></Field>
+          <Field label="Couleur de l'appli" id="pf-accent"><select id="pf-accent" value={s.settings.accent} onChange={(e) => set({ accent: e.target.value as Store['settings']['accent'] })}><option value="bleu">Bleu (par défaut)</option><option value="violet">Violet</option><option value="sarcelle">Sarcelle</option><option value="orange">Orange</option><option value="rose">Rose</option></select></Field>
           <Field label="Taille du texte" id="pf-font"><select id="pf-font" value={s.settings.fontScale} onChange={(e) => set({ fontScale: e.target.value as Store['settings']['fontScale'] })}><option value="normal">Normale</option><option value="large">Grande</option><option value="xlarge">Très grande</option></select></Field>
         </div>
         <div className="row">

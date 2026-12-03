@@ -139,6 +139,10 @@ function Shell() {
   const unread = unreadTotal(s);
   const member = useMember();
   useEffect(() => { ensureChronicles(); }, [s.settings.onboarded]);
+  useEffect(() => {
+    const a = s.settings.accent;
+    if (a && a !== 'bleu' && ['violet', 'sarcelle', 'orange', 'rose'].includes(a)) document.documentElement.dataset.accent = a; else delete document.documentElement.dataset.accent;
+  }, [s.settings.accent]);
   useEffect(() => { document.documentElement.style.fontSize = s.settings.fontScale === 'xlarge' ? '125%' : s.settings.fontScale === 'large' ? '112.5%' : ''; }, [s.settings.fontScale]);
   useEffect(() => { window.scrollTo?.(0, 0); }, [path]);
   useEffect(() => {
